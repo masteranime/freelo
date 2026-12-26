@@ -68,6 +68,39 @@ const ART = (small = false) => `<svg class="art" viewBox="0 0 240 200" role="img
  <path class="heart h1" d="M140 50c-3-6-12-4-11 3 1 5 11 10 11 10s10-5 11-10c1-7-8-9-11-3z" fill="#E9B949"/>
  <path class="heart h2" d="M88 40c-2-4-8-3-7 2 0 3 7 7 7 7s7-4 7-7c1-5-5-6-7-2z" fill="#D9A441"/>`}
 </svg>`;
+const PEOPLE = () => `<svg class="people" viewBox="0 0 360 230" role="img" aria-label="Two neighbours happily passing a gift box from one to the other">
+ <ellipse cx="180" cy="214" rx="150" ry="8" fill="#24503F" opacity=".08"/>
+ <g class="p-left">
+  <path d="M70 120q22-12 44 0l6 90H64z" fill="#24503F"/>
+  <path d="M74 208h14M100 208h14" stroke="#1B2621" stroke-width="7" stroke-linecap="round"/>
+  <path d="M108 128q22 6 36 0" stroke="#24503F" stroke-width="13" stroke-linecap="round" fill="none"/>
+  <circle cx="146" cy="128" r="6" fill="#C48A5E"/>
+  <circle cx="92" cy="92" r="20" fill="#C48A5E"/>
+  <path d="M72 88q2-22 22-22t20 20q-8-8-20-7t-22 9z" fill="#2A2420"/>
+  <path d="M76 98q2 20 16 22t16-22q-4 8-16 8t-16-8z" fill="#2A2420"/>
+  <circle cx="86" cy="91" r="2" fill="#1B2621"/><circle cx="99" cy="91" r="2" fill="#1B2621"/>
+  <path class="smile" d="M86 100q6 5 12 0" stroke="#F7F7F2" stroke-width="2" fill="none" stroke-linecap="round"/>
+ </g>
+ <g class="p-right">
+  <path d="M246 120q22-12 44 0l8 90h-60z" fill="#D9C29A"/>
+  <path d="M250 208h14M274 208h14" stroke="#7A5A3A" stroke-width="7" stroke-linecap="round"/>
+  <path d="M252 128q-22 6-36 0" stroke="#D9C29A" stroke-width="13" stroke-linecap="round" fill="none"/>
+  <circle cx="214" cy="128" r="6" fill="#B07850"/>
+  <path d="M244 96q24-46 48 0l4 40q-28 10-56 0z" fill="#E9B949"/>
+  <circle cx="268" cy="94" r="19" fill="#B07850"/>
+  <path d="M248 92q0-26 20-26t20 26q-6-14-20-14t-20 14z" fill="#E9B949"/>
+  <circle cx="262" cy="93" r="2" fill="#1B2621"/><circle cx="275" cy="93" r="2" fill="#1B2621"/>
+  <path class="smile" d="M262 101q6 5 12 0" stroke="#1B2621" stroke-width="2" fill="none" stroke-linecap="round"/>
+ </g>
+ <g class="gift"><g transform="translate(140 98)">
+  <rect x="0" y="10" width="40" height="30" rx="4" fill="#D9C29A"/><rect x="-3" y="4" width="46" height="9" rx="3" fill="#E6D3AE"/>
+  <rect x="17" y="4" width="6" height="36" fill="#E9B949"/>
+  <path d="M20 4c-6-8-15-7-14-1 1 4 9 3 14 1zm0 0c6-8 15-7 14-1-1 4-9 3-14 1z" fill="none" stroke="#E9B949" stroke-width="3"/>
+ </g></g>
+ <path class="hrt hr1" d="M180 70c-3-6-12-4-11 3 1 5 11 10 11 10s10-5 11-10c1-7-8-9-11-3z" fill="#E9B949"/>
+ <path class="hrt hr2" d="M162 80c-2-4-8-3-7 2 0 3 7 7 7 7s7-4 7-7c1-5-5-6-7-2z" fill="#D9A441"/>
+ <path class="hrt hr3" d="M200 82c-2-4-8-3-7 2 0 3 7 7 7 7s7-4 7-7c1-5-5-6-7-2z" fill="#8DB39E"/>
+</svg>`;
 const TAG = '<span class="tag">Free <span class="ur" lang="ur">مفت</span></span>';
 
 let user = null, profile = null, chan = null, live = null, slideTimer = null, ready = false;
@@ -234,18 +267,26 @@ function startSlider() {
 
 /* ---------- browse ---------- */
 function browse() {
- view(`<section class="hero"><div>
-  <h1>Give what you don't use. Take what you need.</h1>
-  <p class="lead">Neighbours in ${esc(city)} giving away clothes, books, furniture and more. Everything here is free.</p>
-  <form class="search" id="sf" role="search"><input id="q" type="search" maxlength="60" placeholder="Search, for example study table" value="${esc(st.q)}" aria-label="Search items"><button class="btn">Search</button></form>
-  <div class="counts" id="counts"></div></div>
-  <div class="hero-art">${ART()}${sliderHtml()}</div></section>
- <div class="steps"><div class="step"><b>1</b><div><strong>Post a photo</strong><span>Takes a minute, completely free</span></div></div><div class="step"><b>2</b><div><strong>Pick who gets it</strong><span>Neighbours ask, you choose</span></div></div><div class="step"><b>3</b><div><strong>Meet in public</strong><span>Agree a place in the chat</span></div></div></div>
+ view(`<section class="welcome">
+  <div class="w-art">${PEOPLE()}</div>
+  <div class="w-text">
+   <h1>Give what you don't use. Take what you need.</h1>
+   <p class="lead">Neighbours in ${esc(city)} giving away things for free. No money, no selling, just kindness.</p>
+   <div class="actions"><a class="btn" href="#/give">Give an item</a><a class="btn ghost" href="#how">How it works</a></div>
+   <div class="counts" id="counts"></div>
+  </div></section>
+ <form class="search" id="sf" role="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" maxlength="60" placeholder="Search free items in ${esc(city)}" value="${esc(st.q)}" aria-label="Search items"><button class="btn small">Search</button></form>
  <div class="chips" role="group" aria-label="Category">${['', ...CATS].map(c => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${st.cat === c}">${c || 'Everything'}</button>`).join('')}</div>
- <div class="filters"${AREAS[city].length ? '' : ' hidden'}><select id="ar" aria-label="Area"><option value="">All of ${esc(city)}</option>${opts(AREAS[city], st.area)}</select></div>
- <div class="grid" id="list">${'<div class="skel"></div>'.repeat(8)}</div>`);
+ <div class="list-head"><h2>Free near you</h2><div class="filters"${AREAS[city].length ? '' : ' hidden'}><select id="ar" aria-label="Area"><option value="">All of ${esc(city)}</option>${opts(AREAS[city], st.area)}</select></div></div>
+ <div class="grid" id="list">${'<div class="skel"></div>'.repeat(6)}</div>
+ <section class="words"><h2>Words about giving</h2>${sliderHtml()}</section>
+ <section class="how" id="how"><h2>How Freelo works</h2><div class="steps">
+  <div class="step"><b>1</b><div><strong>Post a photo</strong><span>Takes a minute, completely free</span></div></div>
+  <div class="step"><b>2</b><div><strong>Neighbours ask</strong><span>You choose who gets it</span></div></div>
+  <div class="step"><b>3</b><div><strong>Chat and meet</strong><span>Agree a public place and hand it over</span></div></div></div></section>`);
  startSlider();
- db.rpc('stats').then(({ data }) => { const c = $('#counts'); if (data && c) { c.innerHTML = `<span><b data-n="${+data.available}">0</b>things waiting</span><span><b data-n="${+data.given}">0</b>given away</span><span><b data-n="${+data.people}">0</b>neighbours joined</span>`; $$('[data-n]', c).forEach(b => { const n = +b.dataset.n; if (calm() || n < 2) { b.textContent = n; return; } const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 900); b.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); } });
+ $('a[href="#how"]').onclick = e => { e.preventDefault(); $('#how').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' }); };
+ db.rpc('stats').then(({ data }) => { const c = $('#counts'); if (data && c) { c.innerHTML = `<span><b data-n="${+data.available}">0</b>waiting</span><span><b data-n="${+data.given}">0</b>given away</span><span><b data-n="${+data.people}">0</b>neighbours</span>`; $$('[data-n]', c).forEach(b => { const n = +b.dataset.n; if (calm() || n < 2) { b.textContent = n; return; } const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 900); b.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); } });
  $('#sf').onsubmit = e => { e.preventDefault(); st.q = $('#q').value.trim().slice(0, 60); load(); };
  $('#ar').onchange = e => { st.area = e.target.value; load(); };
  $$('[data-cat]').forEach(b => b.onclick = () => { st.cat = b.dataset.cat; $$('[data-cat]').forEach(x => x.setAttribute('aria-pressed', x === b)); load(); });

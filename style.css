@@ -261,3 +261,40 @@ dialog[open]{animation:pop .2s ease}
 .empty .art{max-width:150px;margin-bottom:6px}
 #app.page-in{animation:pageIn .3s ease}
 .btn:active,.chip:active,.card:active{transform:scale(.97)}
+
+/* ---------- home layout v3: content first, like good marketplace apps ---------- */
+.welcome{display:grid;gap:4px;margin:16px 0 14px;background:linear-gradient(180deg,#EEF4EF,#F7F7F2);border:1px solid var(--line);border-radius:var(--r-l);padding:14px 16px 18px;overflow:hidden}
+.welcome h1{font-size:1.65rem;max-width:18ch;margin-bottom:.35em}
+.welcome .lead{font-size:.98rem;margin-bottom:12px}
+.welcome .counts{margin-top:14px;gap:16px;font-size:.88rem}
+.w-art .people{display:block;width:100%;max-width:330px;height:auto;margin:0 auto}
+@media(min-width:860px){
+ .welcome{grid-template-columns:1.05fr .95fr;align-items:center;padding:34px 40px;margin-top:26px;gap:30px}
+ .w-art{order:2}
+ .welcome h1{font-size:2.9rem}
+ .welcome .lead{font-size:1.08rem}
+ .w-art .people{max-width:440px}
+}
+.search{position:sticky;top:62px;z-index:10;display:flex;align-items:center;gap:8px;background:#fff;border:1.5px solid var(--line);border-radius:999px;padding:4px 4px 4px 14px;margin:0 0 4px;max-width:none;box-shadow:0 6px 18px -14px rgba(27,38,33,.4)}
+.search svg{width:20px;height:20px;color:var(--soft);flex:none}
+.search input{border:0;min-height:40px;padding:8px 4px;border-radius:0;background:transparent;box-shadow:none}
+.search input:focus{box-shadow:none}
+.search:focus-within{border-color:var(--green)}
+.list-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 12px}
+.list-head h2{margin:0;font-size:1.25rem}
+.list-head .filters{margin:0}
+.words{margin:34px 0 0}
+.words h2,.how h2{font-size:1.25rem;margin-bottom:12px}
+.how{margin:30px 0 0}
+.how .steps{margin:0}
+@media(min-width:860px){.words{max-width:760px}}
+/* people animation: only transform and opacity, 7s loop */
+@keyframes giftPass{0%,10%{transform:translate(0,0);opacity:1}22%{transform:translate(28px,-16px)}36%,78%{transform:translate(56px,0);opacity:1}88%{transform:translate(56px,0);opacity:0}92%{transform:translate(0,0);opacity:0}100%{transform:translate(0,0);opacity:1}}
+@keyframes hrt{0%,36%{opacity:0;transform:translateY(0) scale(.6)}46%{opacity:1;transform:translateY(-12px) scale(1)}72%{opacity:0;transform:translateY(-38px) scale(1)}100%{opacity:0}}
+@keyframes sway{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.people .gift{animation:giftPass 7s ease-in-out infinite;transform-box:view-box}
+.people .hrt{opacity:0;animation:hrt 7s ease-out infinite;transform-box:fill-box;transform-origin:center}
+.people .hr2{animation-delay:.25s}.people .hr3{animation-delay:.45s}
+.people .p-left{animation:sway 3.5s ease-in-out infinite}
+.people .p-right{animation:sway 3.5s ease-in-out infinite;animation-delay:1.2s}
+@media(max-width:859px){.w-art .people{max-width:250px}.welcome{padding:10px 16px 16px}.welcome h1{font-size:1.5rem}.welcome .counts{margin-top:10px}}
