@@ -212,7 +212,9 @@ footer.foot .wrap{display:flex;gap:18px;flex-wrap:wrap}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
 <script>
-const db = supabase.createClient('https://iretriyutxaddomhdjfn.supabase.co', 'sb_publishable_QuMgkiS06UlF7KL0JdUeMQ_Br7kTAKK');
+const db = supabase.createClient('https://iretriyutxaddomhdjfn.supabase.co', 'sb_publishable_QuMgkiS06UlF7KL0JdUeMQ_Br7kTAKK', { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
+const HOME = location.origin + '/';
+const rememberPage = () => { try { sessionStorage.setItem('freelo-back', location.hash.split('#')[1] ? '#' + location.hash.split('#')[1] : ''); } catch {} };
 
 const AREAS = {
  Islamabad: ['F-5','F-6','F-7','F-8','F-10','F-11','G-5','G-6','G-7','G-8','G-9','G-10','G-11','G-13','G-14','G-15','E-7','E-11','I-8','I-9','I-10','I-14','H-8','H-13','D-12','B-17','Bahria Enclave','DHA Phase 2','PWD','Gulberg Greens','Bani Gala','Bhara Kahu','Tarlai','Soan Garden','Media Town'],
@@ -282,10 +284,10 @@ function login(why = 'Sign in to continue') {
   <form id="ef"><input type="email" required placeholder="you@gmail.com" autocomplete="email" aria-label="Email"><button class="${GOOGLE ? 'btn ghost' : 'btn'}" style="width:100%;margin-top:8px">Send sign-in link</button></form>
   <button class="btn ghost small" style="margin-top:12px" onclick="dlg.close()">Not now</button>`;
  dlg.showModal();
- if ($('#g', dlg)) $('#g', dlg).onclick = () => db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname + location.hash } });
+ if ($('#g', dlg)) $('#g', dlg).onclick = () => { rememberPage(); db.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: HOME } }); };
  $('#ef', dlg).onsubmit = async e => {
   e.preventDefault(); const b = $('button', e.target); b.disabled = true;
-  const { error } = await db.auth.signInWithOtp({ email: $('input', e.target).value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
+  const { error } = await db.auth.signInWithOtp({ email: $('input', e.target).value.trim(), options: { emailRedirectTo: HOME } }); rememberPage();
   b.disabled = false;
   if (error) return toast(nice(error.message));
   dlg.innerHTML = `<h2>Check your email</h2><p>We sent you a sign-in link. Open it on this phone or computer.</p><button class="btn" onclick="dlg.close()">OK</button>`;
@@ -586,7 +588,7 @@ function rules() {
 }
 
 /* ---------- router ---------- */
-function route() { const [, name = '', id] = location.hash.split('/'); return { name: name || 'browse', id }; }
+function route() { const h = (location.hash.split('#')[1] || '').split('?')[0]; const [, name = '', id = ''] = h.split('/'); return { name: name || 'browse', id: id.replace(/\D/g, '') }; }
 function go() {
  const { name, id } = route();
  document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === name));
@@ -597,7 +599,12 @@ addEventListener('hashchange', go);
 paintCity(); paintMe(); go();
 db.auth.onAuthStateChange((ev, s) => {
  const was = user?.id; user = s?.user || null;
- if (was !== user?.id) setTimeout(async () => { await loadProfile(); go(); });
+ if (was !== user?.id) setTimeout(async () => {
+  await loadProfile();
+  let back = ''; try { back = sessionStorage.getItem('freelo-back') || ''; sessionStorage.removeItem('freelo-back'); } catch {}
+  if (user && back && back !== location.hash) { location.hash = back; return; }
+  go();
+ });
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 </script>
