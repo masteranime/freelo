@@ -180,10 +180,11 @@ function startSlider() {
  const show = n => {
   i = (n + SLIDES.length) % SLIDES.length;
   $('#slides').style.transform = `translateX(-${i * 100}%)`;
+  const cur = $$('.slide', box)[i]; if (cur) $('#slides').style.height = cur.offsetHeight + 'px';
   $$('.slide', box).forEach((s, k) => s.setAttribute('aria-hidden', k !== i));
   $$('[data-go]', box).forEach((d, k) => d.toggleAttribute('aria-current', k === i));
  };
- show(i);
+ show(i); addEventListener('resize', () => show(i), { passive: true }); document.fonts?.ready.then(() => show(i));
  $$('[data-go]', box).forEach(d => d.onclick = () => show(+d.dataset.go));
  $$('[data-step]', box).forEach(d => d.onclick = () => show(i + +d.dataset.step));
  box.onmouseenter = box.onfocusin = () => paused = true;
