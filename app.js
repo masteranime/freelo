@@ -186,11 +186,15 @@ function view(html, opt = {}) {
 function needLogin(why) { if (user) return true; login(why); return false; }
 function modal(html, sheet = false) { dlg.className = sheet ? 'sheet' : ''; dlg.innerHTML = (sheet ? '<div class="grab" aria-hidden="true"></div>' : '') + html; if (!dlg.open) dlg.showModal(); }
 const sheet = html => modal(html, true);
+confirmBox.seq = 0;
 function confirmBox(title, text, okText = 'Yes', danger = false) {
  return new Promise(res => {
   modal(`<h2>${esc(title)}</h2><p class="sub">${esc(text)}</p><div class="actions"><button class="btn ${danger ? 'danger' : ''}" data-v="1" type="button">${esc(okText)}</button><button class="btn line" data-v="0" type="button">Cancel</button></div>`);
-  $$('[data-v]', dlg).forEach(b => b.onclick = () => { dlg.close(); res(b.dataset.v === '1'); });
-  dlg.addEventListener('close', () => res(false), { once: true });
+  const my = String(++confirmBox.seq); dlg.dataset.seq = my;
+  $$('[data-v]', dlg).forEach(b => b.onclick = () => { res(b.dataset.v === '1'); dlg.close(); });
+  /* a menu that was just closed fires its own late close event: ignore it while this box is still open */
+  const onClose = () => { if (dlg.open && dlg.dataset.seq === my) return; dlg.removeEventListener('close', onClose); res(false); };
+  dlg.addEventListener('close', onClose);
  });
 }
 document.addEventListener('click', e => {
