@@ -598,17 +598,18 @@ function go() {
 addEventListener('hashchange', go);
 paintCity(); paintMe();
 let ready = false;
-db.auth.getSession().then(async ({ data }) => { user = data.session?.user || null; ready = true; await loadProfile(); go(); });
+async function afterAuth() {
+ await loadProfile();
+ let back = ''; try { back = sessionStorage.getItem('freelo-back') || ''; if (user) sessionStorage.removeItem('freelo-back'); } catch {}
+ if (user && back && back !== location.hash) { location.hash = back; return; }
+ go();
+}
+db.auth.getSession().then(async ({ data }) => { user = data.session?.user || null; ready = true; if (location.search.includes('code=')) history.replaceState(null, '', location.pathname + location.hash); await afterAuth(); });
 db.auth.onAuthStateChange((ev, s) => {
  if (!ready || ev === 'INITIAL_SESSION') return;
  const was = user?.id; user = s?.user || null;
  if (user && dlg.open) dlg.close();
- if (was !== user?.id) setTimeout(async () => {
-  await loadProfile();
-  let back = ''; try { back = sessionStorage.getItem('freelo-back') || ''; sessionStorage.removeItem('freelo-back'); } catch {}
-  if (user && back && back !== location.hash) { location.hash = back; return; }
-  go();
- });
+ if (was !== user?.id) setTimeout(afterAuth);
 });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});
 </script>
