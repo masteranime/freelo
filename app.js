@@ -51,6 +51,23 @@ const ago = t => { const s = (Date.now() - new Date(t)) / 1000; if (s < 60) retu
 const clock = t => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const initial = n => esc((String(n || '?').trim()[0] || '?').toUpperCase());
 const avatarHtml = (name, url) => safeImg(url) ? `<img alt="" src="${esc(safeImg(url))}" referrerpolicy="no-referrer">` : initial(name);
+const ART = (small = false) => `<svg class="art" viewBox="0 0 240 200" role="img" aria-label="${small ? 'An open gift box' : 'A gift box with a Free tag'}">
+ <ellipse class="shadow" cx="120" cy="182" rx="62" ry="8" fill="#24503F"/>
+ <g class="box">
+  <path d="M60 92h120v78a8 8 0 0 1-8 8H68a8 8 0 0 1-8-8z" fill="#D9C29A"/>
+  <path d="M60 92h120v16H60z" fill="#C9AE80"/>
+  <path d="M112 92h16v86h-16z" fill="#E9B949"/>
+  <path d="M52 78l68-10 68 10v16H52z" fill="#E6D3AE"/>
+  <path d="M112 69l16-1v26h-16z" fill="#E9B949"/>
+  <path d="M120 68c-14-18-34-16-32-4 2 9 20 6 32 4zm0 0c14-18 34-16 32-4-2 9-20 6-32 4z" fill="none" stroke="#E9B949" stroke-width="6" stroke-linejoin="round"/>
+  <g transform="translate(158 90)"><g class="tagg"><path d="M8 2v14" stroke="#7A6A4A" stroke-width="1.5"/><path d="M0 16h16l4 10-4 22H0z" fill="#24503F"/><circle cx="8" cy="22" r="2" fill="#F7F7F2"/><path d="M4 33h9M4 38h7" stroke="#F7F7F2" stroke-width="2" stroke-linecap="round"/></g></g>
+ </g>
+ ${small ? '' : `<path class="leaf l1" d="M78 70c-10-4-14-14-10-22 9 2 14 12 10 22z" fill="#8DB39E"/>
+ <path class="leaf l2" d="M168 64c8-7 18-6 22 1-6 7-16 8-22-1z" fill="#24503F"/>
+ <path class="leaf l3" d="M100 52c-6-8-4-18 3-21 5 7 4 16-3 21z" fill="#B7CFC0"/>
+ <path class="heart h1" d="M140 50c-3-6-12-4-11 3 1 5 11 10 11 10s10-5 11-10c1-7-8-9-11-3z" fill="#E9B949"/>
+ <path class="heart h2" d="M88 40c-2-4-8-3-7 2 0 3 7 7 7 7s7-4 7-7c1-5-5-6-7-2z" fill="#D9A441"/>`}
+</svg>`;
 const TAG = '<span class="tag">Free <span class="ur" lang="ur">مفت</span></span>';
 
 let user = null, profile = null, chan = null, live = null, slideTimer = null, ready = false;
@@ -72,6 +89,7 @@ function view(html) {
  if (chan) { db.removeChannel(chan); chan = null; }
  clearInterval(slideTimer);
  app.innerHTML = html; window.scrollTo(0, 0);
+ if (!calm()) { app.classList.remove('page-in'); void app.offsetWidth; app.classList.add('page-in'); }
 }
 function needLogin(why) { if (user) return true; login(why); return false; }
 function confirmBox(title, text, okText = 'Yes', danger = false) {
@@ -221,13 +239,13 @@ function browse() {
   <p class="lead">Neighbours in ${esc(city)} giving away clothes, books, furniture and more. Everything here is free.</p>
   <form class="search" id="sf" role="search"><input id="q" type="search" maxlength="60" placeholder="Search, for example study table" value="${esc(st.q)}" aria-label="Search items"><button class="btn">Search</button></form>
   <div class="counts" id="counts"></div></div>
-  ${sliderHtml()}</section>
+  <div class="hero-art">${ART()}${sliderHtml()}</div></section>
  <div class="steps"><div class="step"><b>1</b><div><strong>Post a photo</strong><span>Takes a minute, completely free</span></div></div><div class="step"><b>2</b><div><strong>Pick who gets it</strong><span>Neighbours ask, you choose</span></div></div><div class="step"><b>3</b><div><strong>Meet in public</strong><span>Agree a place in the chat</span></div></div></div>
  <div class="chips" role="group" aria-label="Category">${['', ...CATS].map(c => `<button type="button" class="chip" data-cat="${esc(c)}" aria-pressed="${st.cat === c}">${c || 'Everything'}</button>`).join('')}</div>
  <div class="filters"${AREAS[city].length ? '' : ' hidden'}><select id="ar" aria-label="Area"><option value="">All of ${esc(city)}</option>${opts(AREAS[city], st.area)}</select></div>
  <div class="grid" id="list">${'<div class="skel"></div>'.repeat(8)}</div>`);
  startSlider();
- db.rpc('stats').then(({ data }) => { const c = $('#counts'); if (data && c) c.innerHTML = `<span><b>${+data.available}</b>things waiting</span><span><b>${+data.given}</b>given away</span><span><b>${+data.people}</b>neighbours joined</span>`; });
+ db.rpc('stats').then(({ data }) => { const c = $('#counts'); if (data && c) { c.innerHTML = `<span><b data-n="${+data.available}">0</b>things waiting</span><span><b data-n="${+data.given}">0</b>given away</span><span><b data-n="${+data.people}">0</b>neighbours joined</span>`; $$('[data-n]', c).forEach(b => { const n = +b.dataset.n; if (calm() || n < 2) { b.textContent = n; return; } const t0 = performance.now(); const step = t => { const k = Math.min(1, (t - t0) / 900); b.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); } });
  $('#sf').onsubmit = e => { e.preventDefault(); st.q = $('#q').value.trim().slice(0, 60); load(); };
  $('#ar').onchange = e => { st.area = e.target.value; load(); };
  $$('[data-cat]').forEach(b => b.onclick = () => { st.cat = b.dataset.cat; $$('[data-cat]').forEach(x => x.setAttribute('aria-pressed', x === b)); load(); });
@@ -242,7 +260,7 @@ async function load() {
  let rows; try { rows = await run(q); } catch { rows = []; }
  const el = $('#list'); if (!el) return;
  stagger(el);
- el.innerHTML = rows.map(cardHtml).join('') || `<div class="empty" style="grid-column:1/-1"><h3>Nothing here yet</h3><p>${term || st.cat || st.area ? 'Try another search or area.' : 'Be the first in ' + esc(city) + ' to give something away.'}</p><a class="btn" href="#/give">Give an item</a></div>`;
+ el.innerHTML = rows.map(cardHtml).join('') || `<div class="empty" style="grid-column:1/-1">${ART(true)}<h3>Nothing here yet</h3><p>${term || st.cat || st.area ? 'Try another search or area.' : 'Be the first in ' + esc(city) + ' to give something away.'}</p><a class="btn" href="#/give">Give an item</a></div>`;
 }
 function cardHtml(i) {
  const src = photoUrl(i.photos?.[0]);
@@ -391,7 +409,7 @@ async function mine() {
       <div class="acts">${r.status === 'accepted' ? `<a class="btn small" href="#/chat/${+r.id}">Open chat</a><button type="button" class="btn small ghost" data-cancel="${+r.id}">Cancel handover</button>` : i.status === 'available' ? `<button type="button" class="btn small" data-acc="${+r.id}" data-name="${esc(r.profiles?.name || 'them')}">Give to ${esc(r.profiles?.name || 'them')}</button><button type="button" class="btn small ghost" data-dec="${+r.id}">Not this time</button>` : ''}</div></div>`).join('')}
      <div class="acts">${i.status === 'reserved' ? `<button type="button" class="btn small" data-given="${+i.id}">Mark as given</button>` : ''}${expired ? `<button type="button" class="btn small" data-renew="${+i.id}">Show again for 30 days</button>` : ''}${i.status !== 'given' ? `<button type="button" class="btn small danger" data-rm="${+i.id}">Delete</button>` : ''}</div>
     </div></div>`;
-  }).join('') || `<div class="empty"><h3>You haven't given anything yet</h3><p>That old bicycle could make someone's day.</p><a class="btn" href="#/give">Give an item</a></div>`;
+  }).join('') || `<div class="empty">${ART(true)}<h3>You haven't given anything yet</h3><p>That old bicycle could make someone's day.</p><a class="btn" href="#/give">Give an item</a></div>`;
  } else {
   const reqs = await run(db.from('requests').select('*, items(id,title,photos,status,area,city)').eq('user_id', user.id).order('created_at', { ascending: false }));
   el.innerHTML = reqs.map(r => {
@@ -400,7 +418,7 @@ async function mine() {
    return `<div class="line">${src ? `<img alt="" src="${esc(src)}">` : '<div class="ni"></div>'}
    <div class="grow"><a href="#/item/${+r.item_id}"><b>${esc(r.items?.title || 'Item')}</b></a> <span class="hint">${esc(r.items?.area || '')}</span><br>${pill}
     <div class="acts">${r.status === 'accepted' ? `<a class="btn small" href="#/chat/${+r.id}">Open chat</a>` : ''}${r.status === 'pending' ? `<button type="button" class="btn small ghost" data-cancel="${+r.id}">Cancel request</button>` : ''}</div></div></div>`;
-  }).join('') || `<div class="empty"><h3>You haven't asked for anything yet</h3><a class="btn" href="#/">Browse free items</a></div>`;
+  }).join('') || `<div class="empty">${ART(true)}<h3>You haven't asked for anything yet</h3><a class="btn" href="#/">Browse free items</a></div>`;
  }
  const again = () => { mine(); badges(); };
  $$('[data-acc]', el).forEach(b => b.onclick = async () => { if (!await confirmBox(`Give this to ${b.dataset.name}?`, 'They will be told, and a chat will open so you can agree on a public pickup place.', 'Yes, give it')) return; try { await run(db.rpc('accept_request', { r: +b.dataset.acc })); toast('Done. Now agree on a pickup in the chat.'); celebrate(); location.hash = '#/chat/' + b.dataset.acc; } catch { again(); } });
@@ -424,7 +442,7 @@ async function chats() {
    <div class="grow"><b>${esc(c.other_name)}</b> <span class="hint">${c.i_am_giver ? 'you are giving' : 'you are receiving'} ${esc(c.item_title)}</span>
     <div class="last ${c.unread ? 'new' : ''}">${c.last_body ? (c.last_mine ? 'You: ' : '') + esc(c.last_body) : (c.i_am_giver ? 'Say salam and suggest a public place.' : 'The giver chose you. Say salam!')}</div></div>
    <div style="text-align:right"><div class="hint" style="font-size:.78rem">${c.last_at ? ago(c.last_at) : ''}</div>${c.unread ? `<span class="unread">${+c.unread}</span>` : ''}${c.item_status === 'given' ? '<span class="pill done">Given</span>' : ''}</div></a>`;
- }).join('') || `<div class="empty"><h3>No chats yet</h3><p>Ask for an item you need, or give something away. When someone is chosen, the chat appears here.</p><a class="btn" href="#/">Browse free items</a></div>`;
+ }).join('') || `<div class="empty">${ART(true)}<h3>No chats yet</h3><p>Ask for an item you need, or give something away. When someone is chosen, the chat appears here.</p><a class="btn" href="#/">Browse free items</a></div>`;
 }
 async function chat(id) {
  if (!needLogin('Sign in to open your chats')) return;
