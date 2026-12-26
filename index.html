@@ -596,9 +596,13 @@ function go() {
  app.focus({ preventScroll: true });
 }
 addEventListener('hashchange', go);
-paintCity(); paintMe(); go();
+paintCity(); paintMe();
+let ready = false;
+db.auth.getSession().then(async ({ data }) => { user = data.session?.user || null; ready = true; await loadProfile(); go(); });
 db.auth.onAuthStateChange((ev, s) => {
+ if (!ready || ev === 'INITIAL_SESSION') return;
  const was = user?.id; user = s?.user || null;
+ if (user && dlg.open) dlg.close();
  if (was !== user?.id) setTimeout(async () => {
   await loadProfile();
   let back = ''; try { back = sessionStorage.getItem('freelo-back') || ''; sessionStorage.removeItem('freelo-back'); } catch {}
