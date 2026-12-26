@@ -90,6 +90,22 @@ document.addEventListener('click', e => {
 });
 dlg.addEventListener('click', e => { if (e.target === dlg) dlg.close(); });
 
+/* ---------- motion helpers ---------- */
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function celebrate() {
+ if (calm()) return;
+ const b = document.createElement('div'); b.className = 'burst'; b.setAttribute('aria-hidden', 'true');
+ const cols = ['#E9B949', '#24503F', '#8DB39E', '#D9A441', '#336B55'];
+ for (let k = 0; k < 18; k++) {
+  const i = document.createElement('i'), a = (k / 18) * Math.PI * 2, d = 90 + Math.random() * 90;
+  i.style.background = cols[k % cols.length];
+  i.style.setProperty('--dx', Math.cos(a) * d + 'px'); i.style.setProperty('--dy', Math.sin(a) * d - 40 + 'px'); i.style.setProperty('--r', (Math.random() * 540 - 270) + 'deg');
+  i.style.animationDelay = (Math.random() * .12) + 's'; b.append(i);
+ }
+ document.body.append(b); setTimeout(() => b.remove(), 1500);
+}
+const stagger = el => { if (el && !calm()) { el.classList.remove('anim-in'); void el.offsetWidth; el.classList.add('anim-in'); } };
+
 /* ---------- auth ---------- */
 const rememberPage = () => { try { const h = location.hash.split('#')[1]; sessionStorage.setItem('freelo-back', h ? '#' + h : ''); } catch {} };
 function login(why = 'Sign in to Freelo') {
@@ -128,6 +144,9 @@ async function badges() {
  if (!user) badgeData = { requests: 0, chosen: 0, unread: 0 };
  else { const { data } = await db.rpc('my_badges'); if (data) badgeData = data; }
  const chats = (badgeData.unread || 0) + (badgeData.chosen || 0), mine = badgeData.requests || 0;
+ const prev = badges.last || [0, 0]; badges.last = [chats, mine];
+ const ping = (sel, up) => { if (up && !calm()) $$(sel).forEach(el => { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); }); };
+ setTimeout(() => { ping('[data-badge=chats]', chats > prev[0]); ping('[data-badge=mine]', mine > prev[1]); });
  $$('[data-badge=chats]').forEach(el => { el.textContent = chats || ''; el.hidden = el.classList.contains('count') && !chats; });
  $$('[data-badge=mine]').forEach(el => { el.textContent = mine || ''; el.hidden = el.classList.contains('count') && !mine; });
  document.title = (chats + mine ? `(${chats + mine}) ` : '') + 'Freelo: give and get things free in Pakistan';
@@ -222,6 +241,7 @@ async function load() {
  if (term) q = q.or(`title.ilike.*${term}*,description.ilike.*${term}*`);
  let rows; try { rows = await run(q); } catch { rows = []; }
  const el = $('#list'); if (!el) return;
+ stagger(el);
  el.innerHTML = rows.map(cardHtml).join('') || `<div class="empty" style="grid-column:1/-1"><h3>Nothing here yet</h3><p>${term || st.cat || st.area ? 'Try another search or area.' : 'Be the first in ' + esc(city) + ' to give something away.'}</p><a class="btn" href="#/give">Give an item</a></div>`;
 }
 function cardHtml(i) {
@@ -280,7 +300,7 @@ async function item(id) {
    <label class="check"><input type="checkbox" required> I understand this item is given as it is, I will check it myself, and I will meet in a public place.</label>
    <div class="actions" style="margin-top:12px"><button class="btn">Send request</button><button type="button" class="btn ghost" data-act="close">Cancel</button></div></form>`;
   dlg.showModal();
-  $('#rf').onsubmit = async e => { e.preventDefault(); const b = $('button', e.target); b.disabled = true; try { await run(db.from('requests').insert({ item_id: i.id, note: $('#note').value.trim() || null })); dlg.close(); toast('Request sent. We will tell you when the giver chooses.'); item(id); } catch { b.disabled = false; } };
+  $('#rf').onsubmit = async e => { e.preventDefault(); const b = $('button', e.target); b.disabled = true; try { await run(db.from('requests').insert({ item_id: i.id, note: $('#note').value.trim() || null })); dlg.close(); toast('Request sent. We will tell you when the giver chooses.'); celebrate(); item(id); } catch { b.disabled = false; } };
  });
  $('#cancel')?.addEventListener('click', async () => { if (await confirmBox('Cancel your request?', 'The giver will no longer see your request.', 'Cancel request', true)) { await run(db.from('requests').delete().eq('id', myReq.id)); toast('Request cancelled'); item(id); } });
  $('#rep')?.addEventListener('click', () => {
@@ -346,7 +366,7 @@ function give() {
     await run(db.storage.from('photos').upload(path, p.blob, { contentType: 'image/jpeg' })); paths.push(path);
    }
    const row = await run(db.from('items').insert({ title: $('#t').value.trim(), description: $('#d').value.trim() || null, category: $('#c').value, condition: f.cond, city: $('#ci').value, area: $('#a').value.trim(), photos: paths }).select('id').single());
-   toast('Posted. Neighbours can see it now.'); location.hash = '#/item/' + row.id;
+   toast('Posted. Neighbours can see it now.'); celebrate(); location.hash = '#/item/' + row.id;
   } catch { go.disabled = false; go.textContent = 'Post item for free'; }
  };
 }
@@ -357,7 +377,7 @@ async function mine() {
  if (!needLogin('Sign in to see your items')) return view(`<div class="empty"><h3>Your items and requests live here</h3><button class="btn" data-act="login" type="button">Sign in</button></div>`);
  view(`<h1 style="font-size:2rem;margin-top:22px">My stuff</h1><div class="section-tabs" role="group" aria-label="Show"><button type="button" data-t="giving" aria-pressed="${tab === 'giving'}">I'm giving</button><button type="button" data-t="getting" aria-pressed="${tab === 'getting'}">I asked for</button></div><div id="ml"><div class="skel" style="aspect-ratio:4/1"></div></div>`);
  $$('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; mine(); });
- const el = $('#ml');
+ const el = $('#ml'); stagger(el);
  if (tab === 'giving') {
   const items = await run(db.from('items').select('*, requests(id,note,status,user_id,created_at,profiles(name,avatar))').eq('owner', user.id).order('created_at', { ascending: false }));
   el.innerHTML = items.map(i => {
@@ -383,10 +403,10 @@ async function mine() {
   }).join('') || `<div class="empty"><h3>You haven't asked for anything yet</h3><a class="btn" href="#/">Browse free items</a></div>`;
  }
  const again = () => { mine(); badges(); };
- $$('[data-acc]', el).forEach(b => b.onclick = async () => { if (!await confirmBox(`Give this to ${b.dataset.name}?`, 'They will be told, and a chat will open so you can agree on a public pickup place.', 'Yes, give it')) return; try { await run(db.rpc('accept_request', { r: +b.dataset.acc })); toast('Done. Now agree on a pickup in the chat.'); location.hash = '#/chat/' + b.dataset.acc; } catch { again(); } });
+ $$('[data-acc]', el).forEach(b => b.onclick = async () => { if (!await confirmBox(`Give this to ${b.dataset.name}?`, 'They will be told, and a chat will open so you can agree on a public pickup place.', 'Yes, give it')) return; try { await run(db.rpc('accept_request', { r: +b.dataset.acc })); toast('Done. Now agree on a pickup in the chat.'); celebrate(); location.hash = '#/chat/' + b.dataset.acc; } catch { again(); } });
  $$('[data-dec]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Not this time?', 'They will see that the item went to someone else. No reason is shown.', 'Yes')) return; await run(db.rpc('decline_request', { r: +b.dataset.dec })); again(); });
  $$('[data-cancel]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Are you sure?', 'This cancels the request and closes the chat.', 'Yes, cancel', true)) return; await run(db.from('requests').delete().eq('id', +b.dataset.cancel)); again(); });
- $$('[data-given]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Mark as given?', 'Only do this after the item was picked up.', 'Yes, it was picked up')) return; await run(db.from('items').update({ status: 'given' }).eq('id', +b.dataset.given)); toast('Marked as given. Every act of goodness is charity.'); again(); });
+ $$('[data-given]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Mark as given?', 'Only do this after the item was picked up.', 'Yes, it was picked up')) return; await run(db.from('items').update({ status: 'given' }).eq('id', +b.dataset.given)); toast('Marked as given. Every act of goodness is charity.'); celebrate(); again(); });
  $$('[data-renew]', el).forEach(b => b.onclick = async () => { await run(db.from('items').update({ expires_at: new Date(Date.now() + 29.9 * 864e5).toISOString() }).eq('id', +b.dataset.renew)); toast('Your item is showing again'); again(); });
  $$('[data-rm]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Delete this item?', 'This can not be undone. Anyone who asked for it will see it is gone.', 'Delete', true)) return; await run(db.from('items').delete().eq('id', +b.dataset.rm)); again(); });
 }
@@ -397,7 +417,7 @@ async function chats() {
  const first = !$('#chatlist');
  if (first) view(`<h1 style="font-size:2rem;margin-top:22px">Chats</h1><p class="hint">A chat opens when a giver chooses someone for an item. Use it to agree on a public pickup place and time.</p><div id="chatlist"><div class="skel" style="aspect-ratio:4/1"></div></div>`);
  let rows; try { rows = await run(db.rpc('my_chats')); } catch { rows = []; }
- const el = $('#chatlist'); if (!el) return;
+ const el = $('#chatlist'); if (!el) return; if (first) stagger(el);
  el.innerHTML = rows.map(c => {
   const src = photoUrl(c.item_photo);
   return `<a class="line chatrow" href="#/chat/${+c.request_id}">${src ? `<img alt="" src="${esc(src)}">` : '<div class="ni"></div>'}
@@ -422,17 +442,18 @@ async function chat(id) {
   <form class="composer" id="cf"><input id="m" maxlength="500" placeholder="Write a message" aria-label="Message" autocomplete="off"><button class="btn">Send</button></form></div>`);
  const box = $('#msgs');
  let last = '';
+ let loaded = false;
  const add = m => {
   if (box.querySelector(`[data-id="${+m.id}"]`)) return;
   $('.hint', box)?.remove();
   const day = new Date(m.created_at).toDateString();
   if (day !== last) { last = day; box.insertAdjacentHTML('beforeend', `<div class="hint" style="text-align:center;font-size:.78rem">${esc(day === new Date().toDateString() ? 'Today' : new Date(m.created_at).toLocaleDateString())}</div>`); }
-  box.insertAdjacentHTML('beforeend', `<div class="bubble ${m.sender === user.id ? 'me' : ''}" data-id="${+m.id}">${esc(m.body)}<time>${clock(m.created_at)}</time></div>`);
+  box.insertAdjacentHTML('beforeend', `<div class="bubble ${m.sender === user.id ? 'me' : ''}${loaded ? ' new' : ''}" data-id="${+m.id}">${esc(m.body)}<time>${clock(m.created_at)}</time></div>`);
   box.scrollTop = box.scrollHeight;
  };
  const rows = await run(db.from('messages').select('*').eq('request_id', id).order('id'));
  if (!rows.length) box.innerHTML = `<p class="hint" style="text-align:center;margin:auto">${giver ? 'You chose ' + esc(other.name) + '. Say salam and suggest a public pickup place.' : esc(other.name) + ' chose you. Say salam and agree on a public place and time.'}</p>`;
- rows.forEach(add);
+ rows.forEach(add); loaded = true;
  db.rpc('mark_seen', { r: id }).then(badges);
  chan = db.channel('c' + id).on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: `request_id=eq.${+id}` }, p => { add(p.new); db.rpc('mark_seen', { r: id }); }).subscribe();
  const send = async body => { body = body.trim().slice(0, 500); if (!body) return; const m = await run(db.from('messages').insert({ request_id: id, body }).select().single()); add(m); };
@@ -446,7 +467,7 @@ async function chat(id) {
    <button type="button" class="btn ghost" id="o-report">Report this person</button>
    <button type="button" class="btn ghost" data-act="close">Close</button></div>`;
   dlg.showModal();
-  $('#o-given')?.addEventListener('click', async () => { dlg.close(); await run(db.from('items').update({ status: 'given' }).eq('id', r.items.id)); toast('Marked as given. Every act of goodness is charity.'); chat(id); });
+  $('#o-given')?.addEventListener('click', async () => { dlg.close(); await run(db.from('items').update({ status: 'given' }).eq('id', r.items.id)); toast('Marked as given. Every act of goodness is charity.'); celebrate(); chat(id); });
   $('#o-cancel')?.addEventListener('click', async () => { dlg.close(); if (!await confirmBox('Cancel this handover?', giver ? 'The item will be available for others again.' : 'The giver will be able to choose someone else.', 'Yes, cancel', true)) return; await run(db.from('requests').delete().eq('id', id)); toast('Cancelled'); location.hash = '#/chats'; });
   $('#o-report')?.addEventListener('click', async () => { dlg.close(); await run(db.from('reports').insert({ item_id: r.items.id, reason: `Chat report about ${giver ? 'the receiver' : 'the giver'} on request ${+id}` })); toast('Report sent. Our team will check it.'); });
  };
