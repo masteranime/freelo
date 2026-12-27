@@ -18,12 +18,12 @@ html[lang=ur] .cat{gap:2px}
 html[lang=ur] :is(.snip,.card h3){-webkit-line-clamp:2}
 /* people's own words keep their own direction */
 html[lang=ur] :is(.card h3,.snip,.desc,.msg,.bubble,.item h1,.needhead h1,.row .title,.chatrow b,.chatrow .last,.chat header b,.cut,.sitenote span,input,textarea){unicode-bidi:plaintext}
-html[lang=ur] :is(.card h3,.snip,.item h1,.needhead h1,.row .title,.chatrow b,.chatrow .last,.chat header b,.msg,.cut){text-align:right}
+html[lang=ur] :is(.card h3,.snip,.item h1,.needhead h1,.row .title,.chatrow b,.chatrow .last,.chat header b,.msg,.cut,.desc.sub){text-align:right}
 html[lang=ur] input::placeholder,html[lang=ur] textarea::placeholder{direction:rtl;text-align:right}
 html[lang=ur] input[type=email]{direction:ltr}
 html[lang=ur] input[type=email]::placeholder{direction:ltr;text-align:left}
 /* things that slide keep their direction, so swiping works as before */
-html[lang=ur] :is(.slides,.onb .pages,.gal .track,.slider .ctl,.bars){direction:ltr}
+html[lang=ur] :is(.slides,.onb .pages,.gal .track,.gal .gdots,.slider .ctl,.bars){direction:ltr}
 html[lang=ur] :is(.slide,.onb .pg){direction:rtl}
 html[lang=ur] svg.flip{transform:scaleX(-1)}
 html[lang=ur] .slider .ctl svg.flip{transform:none}

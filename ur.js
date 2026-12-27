@@ -1034,10 +1034,10 @@
   return null;
  }
  /* pages in English only for the admin, and boxes that hold people's own words */
- const OWN = '.bubble,.desc,.snip,.msg,.cut,.card h3,.item h1,.needhead h1,.row .title,.chatrow b,.chat header b,.sitenote span,.adminbar,.ar,.cut,.me-head,textarea,script,style,[data-raw]';
+ const OWN = '.bubble,.desc:not(.sub),.snip,.msg,.cut,.card h3,.item h1,.needhead h1,.row .title,.chatrow b,.chat header b,.sitenote span,.adminbar,.ar,.cut,.me-head,textarea,script,style,[data-raw]';
  const LISTS = '.meta span,.where span,.t2,.trustline span,.row.need .small,.offer .small';
  const onAdmin = () => /^#\/admin/.test(location.hash);
- const skip = el => !el || el.closest(OWN) && !el.closest('.sitenote.stop') || onAdmin() && el.closest('#app,#dlg');
+ const skip = el => !el || el.closest(OWN) && !el.closest('.sitenote.stop,.bubble a.map') || onAdmin() && el.closest('#app,#dlg');
  const ATTRS = ['placeholder', 'aria-label', 'title'];
  const nodes = new Map(), attrs = new Map();
  let on = false;
