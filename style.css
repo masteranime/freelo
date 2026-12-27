@@ -452,3 +452,9 @@ i.u{background:var(--green)}i.p{background:var(--honey)}
 dialog.sheet{max-height:90dvh;overflow:auto}
 .toast{width:max-content;border-radius:18px}
 @media(max-width:480px){.tabsw.scroll{width:100%;justify-content:space-between}.tabsw.scroll button{padding:8px 7px;font-size:.82rem}}
+
+.offer{border:1.5px solid var(--line);border-radius:var(--r-m);padding:12px;margin-top:10px}
+.offer .rhead{display:flex;gap:12px;align-items:flex-start}
+.offer .trustline{color:var(--soft);font-size:.8rem;display:flex;align-items:center;gap:4px}
+.offer .trustline svg.i{width:14px;height:14px;color:var(--green)}
+.offer .trustline span{flex:1;min-width:0}

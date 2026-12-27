@@ -283,7 +283,7 @@ let badgeData = { requests: 0, chosen: 0, unread: 0 };
 async function badges() {
  if (!user) badgeData = { requests: 0, chosen: 0, unread: 0 };
  else { const { data } = await db.rpc('my_badges'); if (data) badgeData = data; }
- const chats = (+badgeData.unread || 0) + (+badgeData.chosen || 0), mine = +badgeData.requests || 0;
+ const chats = (+badgeData.unread || 0) + (+badgeData.chosen || 0), mine = (+badgeData.requests || 0) + (+badgeData.offers || 0);
  const prev = badges.last || [0, 0]; badges.last = [chats, mine];
  const ping = (sel, up) => { if (up && !calm()) $$(sel).forEach(el => { el.classList.remove('ping'); void el.offsetWidth; el.classList.add('ping'); }); };
  $$('[data-badge=chats]').forEach(el => { el.textContent = chats || ''; if (el.classList.contains('count')) el.hidden = !chats; });
@@ -300,11 +300,12 @@ function listen() {
  live = db.channel('me-' + user.id)
   .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'requests' }, p => {
    if (p.new.user_id !== user.id) { if (p.new.status === 'pending') toast('Someone asked for one of your items'); badges(); if (route().name === 'mine') mine(); }
-   else if (p.new.status === 'accepted') { toast('Someone has what you need. Open Chats to plan the pickup.'); badges(); if (['mine', 'chats'].includes(route().name)) go(); }
+   else if (p.new.status === 'offered') { toast('Someone has what you need. Open My stuff to say yes or no.'); badges(); if (['mine', 'offers'].includes(route().name)) go(); }
   })
   .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'requests' }, p => {
-   if (p.new.user_id === user.id && p.new.status === 'accepted' && p.old?.status !== 'accepted') toast('Good news: a giver chose you. Open Chats to plan the pickup.');
-   badges(); const r = route().name; if (r === 'mine' || r === 'chats') go();
+   if (p.new.user_id === user.id && p.new.status === 'accepted' && p.old?.status !== 'accepted' && !p.new.need_id) toast('Good news: a giver chose you. Open Chats to plan the pickup.');
+   if (p.new.user_id !== user.id && p.new.status === 'accepted' && p.new.need_id) toast('They said yes to your item. Open Chats to plan the pickup.');
+   badges(); const r = route().name; if (r === 'mine' || r === 'offers' || r === 'chats') go();
   })
   .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, p => {
    if (p.new.sender === user.id) return;
@@ -477,7 +478,8 @@ const REQ_TEXT = {
  pending: ['wait', 'Your request was sent. The giver will choose someone soon.'],
  accepted: ['', 'The giver chose you. Open the chat and agree on a public pickup place.'],
  declined: ['no', 'The giver chose someone else this time. New items come every day.'],
- closed: ['no', 'This item was given to someone else.']
+ closed: ['no', 'This item was given to someone else.'],
+ offered: ['', 'A neighbour wants to give you this for your need. Your name is hidden until you say yes.']
 };
 const trustHtml = (c, who) => {
  if (!c) return '';
@@ -487,13 +489,13 @@ const trustHtml = (c, who) => {
  if (c.google) bits.push('Google verified');
  return bits.join(', ');
 };
+const ITEM_COLS = 'id,title,description,category,condition,city,area,photos,status,created_at,expires_at,hidden,hidden_note';
 async function item(id) {
  view('<div class="item"><div class="gal"><div class="skel" style="aspect-ratio:1/1;border-radius:0"></div></div></div>');
- const i = (await db.from('items').select('*').eq('id', id).maybeSingle()).data;
+ const i = (await db.from('items').select(ITEM_COLS).eq('id', id).maybeSingle()).data;
  if (!i) return view(emptyState('This item is not available', 'It was given away, removed, or the link is wrong.', '<a class="btn" href="#/">Browse other items</a>'));
- const mine = user && i.owner === user.id;
- const [reqRes, cardRes] = await Promise.all([user && !mine ? db.from('requests').select('id,status').eq('item_id', id).eq('user_id', user.id).maybeSingle() : { data: null }, db.rpc('giver_card', { i: id })]);
- const myReq = reqRes.data, giver = cardRes.data;
+ const [reqRes, cardRes] = await Promise.all([user ? db.from('requests').select('id,status').eq('item_id', id).eq('user_id', user.id).maybeSingle() : { data: null }, db.rpc('giver_card', { i: id })]);
+ const myReq = reqRes.data, giver = cardRes.data, mine = !!(user && giver?.mine);
  const pics = (i.photos || []).map(photoUrl).filter(Boolean);
  let action = '', status = '';
  if (mine) { action = `<a class="btn" href="#/mine">See requests</a><a class="btn line" href="#/edit/${+i.id}">${ic('edit')}Edit</a>`; status = i.hidden ? `<div class="status no">Hidden by the Freelo team. ${esc(i.hidden_note || '')}</div>` : `<div class="status">This is your item. ${i.status === 'available' ? 'People can ask for it now.' : 'Status: ' + esc(i.status) + '.'}</div>`; }
@@ -502,6 +504,7 @@ async function item(id) {
   const [cls, text] = REQ_TEXT[myReq.status] || REQ_TEXT.pending;
   status = `<div class="status ${cls}">${text}</div>`;
   if (myReq.status === 'accepted') action = `<a class="btn" href="#/chat/${+myReq.id}">${ic('chat')}Open chat with the giver</a>`;
+  if (myReq.status === 'offered') action = `<button class="btn" type="button" data-yes="${+myReq.id}">${ic('check')}Yes, I want it</button><button class="btn line" type="button" data-no="${+myReq.id}">No, thank you</button>`;
   if (myReq.status === 'pending') action = `<button class="btn line" id="cancel" type="button">Cancel my request</button>`;
  }
  else if (i.status === 'available' && !i.hidden) action = `<button class="btn" id="ask" type="button">${ic('heart')}Ask for this item</button>`;
@@ -545,6 +548,7 @@ async function item(id) {
  });
  $('#cancel')?.addEventListener('click', async () => { if (await confirmBox('Cancel your request?', 'The giver will no longer see your request.', 'Cancel request', true)) { await run(db.from('requests').delete().eq('id', myReq.id)); toast('Request cancelled'); item(id); } });
  $('#rep')?.addEventListener('click', () => report({ item_id: i.id }, 'post'));
+ wireOffers(app, () => { location.hash = '#/offers'; });
  wireAdminBar(() => item(id));
 }
 async function shareIt(title, text, url) {
@@ -588,8 +592,9 @@ async function give(needId) {
 }
 async function edit(id) {
  if (!needLogin('Sign in to edit')) return;
- const i = (await db.from('items').select('*').eq('id', id).maybeSingle()).data;
- if (!i || i.owner !== user.id) return view(emptyState('You can not edit this item', 'Only the giver can edit a post.', '<a class="btn" href="#/mine">My stuff</a>'));
+ const [ir, cr] = await Promise.all([db.from('items').select(ITEM_COLS).eq('id', id).maybeSingle(), db.rpc('giver_card', { i: id })]);
+ const i = ir.data;
+ if (!i || !cr.data?.mine) return view(emptyState('You can not edit this item', 'Only the giver can edit a post.', '<a class="btn" href="#/mine">My stuff</a>'));
  if (i.status === 'given') return view(emptyState('This item was already given', 'Given items can not be edited.', '<a class="btn" href="#/mine">My stuff</a>'));
  giveForm(i);
 }
@@ -605,7 +610,7 @@ function giveForm(old, need = null) {
    <div class="footbar"><div class="in">${step ? `<button class="btn line" id="bk" type="button">${ic('back')}Back</button>` : `<a class="btn line" href="${old ? '#/mine' : need ? '#/need/' + +need.id : '#/'}">Cancel</a>`}<button class="btn" id="nx" type="button">${step < 2 ? 'Next' : old ? 'Save changes' : need ? 'Give this item' : 'Post for free'}</button></div></div>`, { bar: true });
   const s = $('#stp');
   if (step === 0) {
-   s.innerHTML = `${need ? `<div class="status">You are helping a neighbour in ${esc(need.area)} who needs: ${esc(need.title)}. Only they will see this item, and a chat will open.</div>` : ''}<h1 class="t-page">${old ? 'Edit your photos' : 'Add photos'}</h1><p class="sub">Clear photos get picked up faster. Add up to 4, the first one is the cover.</p>
+   s.innerHTML = `${need ? `<div class="status">You are helping a neighbour in ${esc(need.area)} who needs: ${esc(need.title)}. They see it first. If they say yes, a chat opens. If they say no, it is shown to everyone.</div>` : ''}<h1 class="t-page">${old ? 'Edit your photos' : 'Add photos'}</h1><p class="sub">Clear photos get picked up faster. Add up to 4, the first one is the cover.</p>
     ${f.photos.length < 4 ? `<button type="button" class="drop" id="add">${ic('camera')}<strong>${f.photos.length ? 'Add another photo' : 'Take or choose a photo'}</strong><span class="small">At least one photo is needed</span></button>` : ''}
     <input type="file" id="file" accept="image/*" multiple class="sr">
     <div class="thumbs">${f.photos.map((p, n) => `<div class="t"><img alt="Photo ${n + 1}" src="${esc(p.url)}">${n ? '' : '<span class="cover">Cover</span>'}<button type="button" class="x" data-n="${n}" aria-label="Remove photo ${n + 1}">${ic('x')}</button></div>`).join('')}</div>
@@ -660,7 +665,7 @@ function giveForm(old, need = null) {
    const paths = [];
    for (const p of f.photos) {
     if (p.path) { paths.push(p.path); continue; }
-    const path = `${user.id}/${Date.now()}-${rnd()}.jpg`;
+    const path = `${crypto.randomUUID()}/${Date.now()}-${rnd()}.jpg`;
     await run(db.storage.from('photos').upload(path, p.blob, { contentType: 'image/jpeg' })); paths.push(path); p.path = path;
    }
    const row = { title: f.title, description: f.desc.trim() || null, category: f.cat, condition: f.cond, city: f.city, area: f.area.slice(0, 60), photos: paths };
@@ -671,8 +676,8 @@ function giveForm(old, need = null) {
    } else {
     const r = await run(db.from('items').insert(row).select('id').single());
     if (need) {
-     const { data: rid, error } = await db.rpc('offer_need', { n: need.id, i: r.id });
-     if (!error) { toast('Thank you. Now agree on a pickup in the chat.'); celebrate(); badges(); location.hash = '#/chat/' + rid; return; }
+     const { error } = await db.rpc('offer_need', { n: need.id, i: r.id });
+     if (!error) return offerSent(row.title);
      toast(nice(error.message) + ' Your item is posted for everyone instead.');
     }
     posted(r.id, row.title);
@@ -680,6 +685,16 @@ function giveForm(old, need = null) {
   } catch { b.disabled = false; b.textContent = old ? 'Save changes' : need ? 'Give this item' : 'Post for free'; }
  };
  paint();
+}
+function offerSent(title) {
+ view(`<div class="success"><svg class="flybox" viewBox="0 0 240 200" aria-hidden="true">${ART().replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
+  <h1>Your offer was sent</h1><p class="sub">The person will look at ${esc(title)} and say yes or no. If they say yes, a chat opens and we will tell you. If they say no, your item is shown to everyone.</p>
+  <div class="actions" style="justify-content:center"><a class="btn" href="#/mine">My stuff</a><a class="btn line" href="#/needs">See other needs</a></div></div>`);
+ celebrate(); badges(); askAlerts();
+}
+function wireOffers(el, after) {
+ $$('[data-yes]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Say yes to this item?', 'A chat opens, and you will see each other\u2019s first name. Other offers for this need are let go.', 'Yes, I want it')) return; try { await run(db.rpc('answer_offer', { r: +b.dataset.yes, yes: true })); toast('Now agree on a public pickup place in the chat.'); celebrate(); badges(); location.hash = '#/chat/' + b.dataset.yes; } catch { after(); } });
+ $$('[data-no]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Say no to this item?', 'The giver is told it was not needed this time. They never see your name.', 'No, thank you')) return; try { await run(db.rpc('answer_offer', { r: +b.dataset.no, yes: false })); toast('Okay. Your need is still open.'); badges(); } catch {} after(); });
 }
 function posted(id, title) {
  view(`<div class="success"><svg class="flybox" viewBox="0 0 240 200" aria-hidden="true">${ART().replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
@@ -698,22 +713,20 @@ async function mine() {
  $$('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; mine(); });
  const el = $('#ml');
  if (tab === 'giving') {
-  const items = await run(db.from('items').select('*, requests(id,note,status,user_id,created_at,profiles(name,avatar))').eq('owner', user.id).order('created_at', { ascending: false }));
-  const askers = [...new Set(items.flatMap(i => (i.requests || []).filter(r => r.status === 'pending' || r.status === 'accepted').map(r => r.user_id)))];
-  const cards = Object.fromEntries(await Promise.all(askers.map(async u => [u, (await db.rpc('asker_card', { u })).data])));
+  const items = await run(db.rpc('my_items')) || [];
   stagger(el);
   el.innerHTML = items.map(i => {
    const expired = new Date(i.expires_at) < new Date() && i.status === 'available';
-   const rq = (i.requests || []).filter(r => r.status === 'pending' || r.status === 'accepted').sort((a, b) => (b.status === 'accepted') - (a.status === 'accepted') || new Date(a.created_at) - new Date(b.created_at));
+   const rq = (i.requests || []).sort((a, b) => (b.status !== 'pending') - (a.status !== 'pending') || new Date(a.created_at) - new Date(b.created_at));
    const src = photoUrl(i.photos?.[0]);
-   const pill = i.hidden ? '<span class="pill no">Hidden by the Freelo team</span>' : i.status === 'given' ? '<span class="pill done">Given</span>' : i.status === 'reserved' ? '<span class="pill wait">Reserved</span>' : expired ? '<span class="pill no">Hidden, 30 days passed</span>' : '<span class="pill">Available</span>';
-   const primary = i.status === 'reserved' ? `<button type="button" class="btn sm" data-given="${+i.id}">${ic('check')}Mark as given</button>` : expired ? `<button type="button" class="btn sm" data-renew="${+i.id}">Show again</button>` : '';
+   const pill = i.hidden ? '<span class="pill no">Hidden by the Freelo team</span>' : i.status === 'given' ? '<span class="pill done">Given</span>' : i.status === 'reserved' ? `<span class="pill wait">${rq.some(r => r.status === 'offered') ? 'Offered, waiting for their answer' : 'Reserved'}</span>` : expired ? '<span class="pill no">Hidden, 30 days passed</span>' : '<span class="pill">Available</span>';
+   const primary = i.status === 'reserved' && rq.some(r => r.status === 'accepted') ? `<button type="button" class="btn sm" data-given="${+i.id}">${ic('check')}Mark as given</button>` : expired ? `<button type="button" class="btn sm" data-renew="${+i.id}">Show again</button>` : '';
    return `<div class="row giverow"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${ic(i.category)}</span>`}
     <div class="grow"><a class="title" href="#/item/${+i.id}">${esc(i.title)}</a><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px">${pill}${i.status === 'available' && !expired ? `<span class="small">${rq.length ? plural(rq.length, 'person asked', 'people asked') : 'No requests yet'}</span>` : ''}</div>${i.hidden && i.hidden_note ? `<div class="small" style="margin-top:4px">Reason: ${esc(i.hidden_note)}</div>` : ''}${primary ? `<div class="acts">${primary}</div>` : ''}</div>
     ${i.status !== 'given' ? `<button type="button" class="icon-btn" style="box-shadow:none" data-menu="${+i.id}" aria-label="More options for ${esc(i.title)}">${ic('more')}</button>` : ''}</div>
-     ${rq.map(r => { const chosen = r.status === 'accepted', no = [...rq].sort((a, b) => a.id - b.id).indexOf(r) + 1, name = esc(chosen ? r.profiles?.name || 'Neighbour' : 'Neighbour ' + no); return `<div class="ask"><span class="avatar" style="width:36px;height:36px;cursor:default">${chosen ? avatarHtml(r.profiles?.name, r.profiles?.avatar) : ic('user')}</span><div class="grow"><div class="who">${name} <span class="small">asked ${ago(r.created_at)}</span></div>
-      ${cards[r.user_id] ? `<div class="trustline">${ic(cards[r.user_id].google ? 'verified' : 'user')}<span>${trustHtml(cards[r.user_id], 'asker')}</span></div>` : ''}${r.note ? `<div class="msg">${esc(r.note)}</div>` : ''}
-      <div class="acts">${r.status === 'accepted' ? `<a class="btn sm" href="#/chat/${+r.id}">${ic('chat')}Open chat</a><button type="button" class="linkbtn" data-cancel="${+r.id}">Cancel handover</button>` : i.status === 'available' ? `<button type="button" class="btn sm" data-acc="${+r.id}" data-name="${name}">Give to ${name}</button><button type="button" class="linkbtn" data-dec="${+r.id}">Not this time</button>` : ''}</div></div></div>`; }).join('')}
+     ${rq.map(r => { const chosen = r.status === 'accepted', no = [...rq].sort((a, b) => a.id - b.id).indexOf(r) + 1, name = esc(chosen ? r.name || 'Neighbour' : r.status === 'offered' ? 'A neighbour who needs this' : 'Neighbour ' + no); return `<div class="ask"><span class="avatar" style="width:36px;height:36px;cursor:default">${chosen ? avatarHtml(r.name, r.avatar) : ic('user')}</span><div class="grow"><div class="who">${name} <span class="small">${r.status === 'offered' ? 'offered' : 'asked'} ${ago(r.created_at)}</span></div>
+      ${r.card ? `<div class="trustline">${ic(r.card.google ? 'verified' : 'user')}<span>${trustHtml(r.card, 'asker')}</span></div>` : ''}${r.note ? `<div class="msg">${esc(r.note)}</div>` : ''}
+      <div class="acts">${r.status === 'accepted' ? `<a class="btn sm" href="#/chat/${+r.id}">${ic('chat')}Open chat</a><button type="button" class="linkbtn" data-cancel="${+r.id}">Cancel handover</button>` : r.status === 'offered' ? `<button type="button" class="linkbtn" data-cancel="${+r.id}">Take back my offer</button>` : i.status === 'available' ? `<button type="button" class="btn sm" data-acc="${+r.id}" data-name="${name}">Give to ${name}</button><button type="button" class="linkbtn" data-dec="${+r.id}">Not this time</button>` : ''}</div></div></div>`; }).join('')}
     </div>`;
   }).join('') || emptyState('You haven\u2019t given anything yet', 'That old bicycle could make someone\u2019s day.', '<a class="btn" href="#/give">Give an item</a>');
   const byId = Object.fromEntries(items.map(i => [i.id, i]));
@@ -722,7 +735,7 @@ async function mine() {
    sheet(`<h2>${esc(i.title)}</h2><div class="menu">
     <a href="#/edit/${+i.id}" data-act="close">${ic('edit')}Edit post</a>
     ${i.status === 'available' ? `<button type="button" id="m-out">${ic('gift')}I gave it outside Freelo</button>` : ''}
-    ${i.status === 'reserved' ? `<button type="button" id="m-given">${ic('check')}Mark as given</button>` : ''}
+    ${i.status === 'reserved' && (i.requests || []).some(r => r.status === 'accepted') ? `<button type="button" id="m-given">${ic('check')}Mark as given</button>` : ''}
     ${i.status === 'available' && expired ? `<button type="button" id="m-renew">${ic('eye')}Show again for 30 days</button>` : ''}
     <a href="#/item/${+i.id}" data-act="close">${ic('eye')}View post</a>
     <button type="button" class="danger" id="m-del">${ic('trash')}Delete post</button></div>`);
@@ -736,12 +749,14 @@ async function mine() {
   stagger(el);
   el.innerHTML = (list.length ? `<p style="margin:0 0 12px"><a class="btn sm" href="#/ask">${ic('plus')}Ask for something</a></p>` : '') + list.map(n => {
    const expired = n.status === 'open' && new Date(n.expires_at) < new Date();
-   const pill = n.hidden ? '<span class="pill no">Hidden by the Freelo team</span>' : expired ? '<span class="pill no">Hidden, 30 days passed</span>' : { open: '<span class="pill wait">Waiting for a giver</span>', matched: '<span class="pill">Someone has it for you</span>', met: '<span class="pill done">Received</span>', closed: '<span class="pill done">Closed</span>' }[n.status];
+   const pill = n.hidden ? '<span class="pill no">Hidden by the Freelo team</span>' : expired ? '<span class="pill no">Hidden, 30 days passed</span>' : { open: n.offers?.length ? `<span class="pill">${plural(n.offers.length, 'offer', 'offers')} for you</span>` : '<span class="pill wait">Waiting for a giver</span>', matched: '<span class="pill">Someone has it for you</span>', met: '<span class="pill done">Received</span>', closed: '<span class="pill done">Closed</span>' }[n.status];
    return `<div class="row"><span class="thumb">${ic(n.category)}</span><div class="grow"><a class="title" href="#/need/${+n.id}">${esc(n.title)}</a><div style="margin-top:4px">${pill}</div>${n.hidden && n.hidden_note ? `<div class="small" style="margin-top:4px">Reason: ${esc(n.hidden_note)}</div>` : ''}
+    ${(n.offers || []).map(o => { const src = photoUrl(o.photo); return `<div class="offer"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${ic(o.category)}</span>`}<div class="grow"><div class="small">Someone can give you</div><a class="title" href="#/item/${+o.item_id}">${esc(o.title)}</a><div class="small">${esc(o.condition)}, ${esc(o.area)}</div></div></div>${o.description ? `<p class="snip">${esc(o.description)}</p>` : ''}
+     <div class="trustline">${ic(o.card?.google ? 'verified' : 'user')}<span>${trustHtml(o.card, 'giver')}</span></div><div class="acts"><button type="button" class="btn sm" data-yes="${+o.id}">Yes, I want it</button><button type="button" class="btn sm line" data-no="${+o.id}">No, thank you</button></div></div>`; }).join('')}
     <div class="acts">${n.chat ? `<a class="btn sm" href="#/chat/${+n.chat}">${ic('chat')}Open chat</a>` : ''}${expired ? `<button type="button" class="btn sm" data-nrenew="${+n.id}">Show again</button>` : ''}${n.status === 'open' && !n.hidden ? `<a class="btn sm line" href="#/ask/${+n.id}">Edit</a><button type="button" class="linkbtn" data-nclose="${+n.id}">I don't need it now</button>` : ''}${n.status !== 'matched' ? `<button type="button" class="linkbtn" data-ndel="${+n.id}">Delete</button>` : ''}</div></div></div>`;
   }).join('') || emptyState('You haven\u2019t asked for anything', 'Need a heater, books or a cot? Tell your neighbours. Nobody has to know why.', '<a class="btn" href="#/ask">Ask for something</a>');
  } else {
-  const reqs = await run(db.from('requests').select('*, items(id,title,photos,status,area,city,category)').eq('user_id', user.id).order('created_at', { ascending: false }));
+  const reqs = await run(db.from('requests').select('id,item_id,status,created_at, items(id,title,photos,status,area,city,category)').eq('user_id', user.id).neq('status', 'offered').order('created_at', { ascending: false }));
   stagger(el);
   el.innerHTML = reqs.map(r => {
    const src = photoUrl(r.items?.photos?.[0]);
@@ -755,8 +770,9 @@ async function mine() {
  const renew = async id => { await run(db.from('items').update({ expires_at: new Date(Date.now() + 29.9 * 864e5).toISOString() }).eq('id', id)); toast('Your item is showing again'); again(); };
  $$('[data-acc]', el).forEach(b => b.onclick = async () => { if (!await confirmBox(`Give this to ${b.dataset.name}?`, 'They will be told, and a chat will open so you can agree on a public pickup place.', 'Yes, give it')) return; try { await run(db.rpc('accept_request', { r: +b.dataset.acc })); toast('Done. Now agree on a pickup in the chat.'); celebrate(); location.hash = '#/chat/' + b.dataset.acc; } catch { again(); } });
  $$('[data-dec]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Not this time?', 'They will see that the item went to someone else. No reason is shown.', 'Yes')) return; await run(db.rpc('decline_request', { r: +b.dataset.dec })); again(); });
- $$('[data-cancel]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Are you sure?', 'This cancels the request and closes the chat.', 'Yes, cancel', true)) return; await run(db.from('requests').delete().eq('id', +b.dataset.cancel)); again(); });
+ $$('[data-cancel]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Are you sure?', 'This cancels it, and closes the chat if one is open.', 'Yes, cancel', true)) return; await run(db.from('requests').delete().eq('id', +b.dataset.cancel)); again(); });
  $$('[data-given]', el).forEach(b => b.onclick = () => markGiven(+b.dataset.given));
+ wireOffers(el, () => again());
  $$('[data-nrenew]', el).forEach(b => b.onclick = async () => { await run(db.from('needs').update({ expires_at: new Date(Date.now() + 29.9 * 864e5).toISOString() }).eq('id', +b.dataset.nrenew)); toast('Your need is showing again'); again(); });
  $$('[data-nclose]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Close this need?', 'Neighbours will not see it any more.', 'Yes, close it')) return; await run(db.from('needs').update({ status: 'closed' }).eq('id', +b.dataset.nclose)); again(); });
  $$('[data-ndel]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Delete this need?', 'This can not be undone.', 'Delete', true)) return; await run(db.from('needs').delete().eq('id', +b.dataset.ndel)); again(); });
@@ -818,14 +834,14 @@ async function need(id) {
 }
 async function haveIt(n) {
  if (!needLogin('Sign in to help this neighbour')) return;
- const { data: own } = await db.from('items').select('id,title,photos,category').eq('owner', user.id).eq('status', 'available').eq('hidden', false).order('created_at', { ascending: false }).limit(20);
+ const { data: all } = await db.rpc('my_items'); const own = (all || []).filter(i => i.status === 'available' && !i.hidden && new Date(i.expires_at) > new Date()).slice(0, 20);
  if (!own?.length) { location.hash = '#/give/' + n.id; return; }
- sheet(`<h2>What are you giving?</h2><p class="sub">Choose an item you already posted, or add a new one. A chat will open with the person.</p>
+ sheet(`<h2>What are you giving?</h2><p class="sub">Choose an item you already posted, or add a new one. The person sees it first and says yes or no.</p>
   <div class="menu"><a href="#/give/${+n.id}" data-act="close">${ic('camera')}Add a new item</a>${own.map(i => { const src = photoUrl(i.photos?.[0]); return `<button type="button" data-own="${+i.id}">${src ? `<img alt="" src="${esc(src)}" class="mthumb">` : ic(i.category)}<span class="cut">${esc(i.title)}</span></button>`; }).join('')}</div>`);
  $$('[data-own]', dlg).forEach(b => b.onclick = async () => {
   const it = own.find(x => x.id === +b.dataset.own); dlg.close();
-  if (!await confirmBox('Give this item?', `"${it.title}" will be reserved for this person and a chat will open.`, 'Yes, give it')) return;
-  try { const rid = await run(db.rpc('offer_need', { n: n.id, i: it.id })); toast('Thank you. Now agree on a pickup in the chat.'); celebrate(); badges(); location.hash = '#/chat/' + rid; } catch { need(n.id); }
+  if (!await confirmBox('Give this item?', `"${it.title}" will be kept for this person until they say yes or no. If they say yes, a chat opens.`, 'Yes, offer it')) return;
+  try { await run(db.rpc('offer_need', { n: n.id, i: it.id })); offerSent(it.title); } catch { need(n.id); }
  });
 }
 async function ask(id) {
@@ -863,7 +879,7 @@ async function ask(id) {
    try {
     if (old) { await run(db.from('needs').update(row).eq('id', old.id)); toast('Changes saved'); location.hash = '#/need/' + old.id; return; }
     const r = await run(db.from('needs').insert(row).select('id').single());
-    view(`<div class="success"><svg class="flybox" viewBox="0 0 240 200" aria-hidden="true">${ART().replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg><h1>Your neighbours can see it now</h1><p class="sub">When someone has ${esc(title)}, we will tell you and a chat will open.</p>
+    view(`<div class="success"><svg class="flybox" viewBox="0 0 240 200" aria-hidden="true">${ART().replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg><h1>Your neighbours can see it now</h1><p class="sub">When someone has ${esc(title)}, we will tell you. You look at it first and say yes or no. Your name stays hidden until you say yes.</p>
      <div class="actions" style="justify-content:center"><a class="btn" href="#/need/${+r.id}">View my need</a><a class="btn line" href="#/needs">See all needs</a></div></div>`);
     celebrate(); askAlerts();
    } catch { b.disabled = false; }
@@ -895,11 +911,10 @@ async function chatImg(path) {
 }
 async function chat(id) {
  if (!needLogin('Sign in to open your chats')) return;
- const r = (await db.from('requests').select('*, items(id,title,owner,photos,status,area,city)').eq('id', id).maybeSingle()).data;
+ const r = (await db.from('requests').select('id,status, items(id,title,photos,status,area,city)').eq('id', id).maybeSingle()).data;
  if (!r || r.status !== 'accepted') return view(emptyState('This chat is closed', 'The handover was cancelled or the item went to someone else.', '<a class="btn" href="#/chats">Back to chats</a>'));
- const giver = r.items.owner === user.id, otherId = giver ? r.user_id : r.items.owner;
- const [person, thanks] = await Promise.all([db.rpc('chat_person', { u: otherId }), giver ? { data: [] } : db.from('thanks').select('request_id').eq('request_id', id)]);
- const other = person.data || { name: 'Neighbour' };
+ const [person, thanks] = await Promise.all([db.rpc('chat_peer', { r: id }), db.from('thanks').select('request_id').eq('request_id', id)]);
+ const other = person.data || { name: 'Neighbour' }, giver = !!other.giver, otherId = other.id;
  const given = r.items.status === 'given', thanked = (thanks.data || []).length > 0;
  const noteOff = store.get('freelo-chatnote');
  view(`<div class="chat"><header><a href="#/chats" class="icon-btn" aria-label="Back to chats">${ic('back')}</a>
@@ -1176,7 +1191,7 @@ function why() {
 }
 function rules() {
  view(`<article class="prose"><h1 class="t-page">Rules and safety</h1>
- <h2>How Freelo works</h2><ul><li>Everything on Freelo is free. Posts asking for money are removed, also in the Needs tab.</li><li>People ask for an item. The giver chooses one person, and a chat opens between them.</li><li>If you can't find what you need, ask for it in the Needs tab. Someone who has it can offer it to you, and a chat opens.</li><li>Nobody has to explain why they need something.</li><li>Each person can receive up to 5 items a month, so things reach more people.</li><li>Posts are hidden after 30 days unless the giver shows them again.</li></ul>
+ <h2>How Freelo works</h2><ul><li>Everything on Freelo is free. Posts asking for money are removed, also in the Needs tab.</li><li>People ask for an item. The giver chooses one person, and a chat opens between them.</li><li>If you can't find what you need, ask for it in the Needs tab. Someone who has it can offer it to you. You see the item first, and a chat opens only if you say yes.</li><li>Nobody has to explain why they need something.</li><li>Each person can receive up to 5 items a month, so things reach more people.</li><li>Posts are hidden after 30 days unless the giver shows them again.</li></ul>
  <h2>Not allowed</h2><p>Medicines, drugs, tobacco, alcohol, weapons and fireworks, ID cards, SIMs and bank cards, stolen, fake or pirated items, wild animals, and anything illegal in Pakistan.</p>
  <h2>For givers</h2><ul><li>Be honest about defects. Never give anything unsafe.</li><li>Don't share your home address in the post. Agree on a public place in the chat.</li><li>Give with respect. Don't photograph people or post about them. The Quran teaches us not to ruin charity by reminding people of it or hurting them (Al-Baqarah 2:264).</li></ul>
  <h2>For receivers</h2><ul><li>Items are given as they are, with no guarantee from Freelo or the giver. Check every item yourself, especially electronics, appliances, baby items and food.</li><li>Only ask for what you really need, and come on time.</li><li>Cancel your request if you no longer need it, so someone else can get it.</li></ul>
@@ -1189,11 +1204,11 @@ function rules() {
 function route() { const h = (location.hash.split('#')[1] || '').split('?')[0]; const [, name = '', id = ''] = h.split('/'); return { name: name || 'browse', id: id.replace(/\D/g, '') }; }
 function go() {
  const { name, id } = route();
- const nav = name === 'item' || name === 'edit' ? '' : name === 'need' || name === 'ask' ? 'needs' : name;
+ const nav = name === 'item' || name === 'edit' ? '' : name === 'need' || name === 'ask' ? 'needs' : name === 'offers' ? 'mine' : name;
  $$('[data-nav]').forEach(a => { a.classList.toggle('on', a.dataset.nav === nav); if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
  document.body.classList.toggle('in-chat', name === 'chat');
  if (dlg.open) dlg.close();
- const pages = { browse, item: () => item(+id), give: () => give(+id), needs, need: () => need(+id), ask: () => ask(+id), edit: () => edit(+id), mine, chats, chat: () => chat(+id), profile: prof, admin, rules, why };
+ const pages = { browse, item: () => item(+id), give: () => give(+id), needs, need: () => need(+id), ask: () => ask(+id), edit: () => edit(+id), mine, offers: () => { tab = 'needs'; mine(); }, chats, chat: () => chat(+id), profile: prof, admin, rules, why };
  (pages[name] || browse)();
  app.focus({ preventScroll: true });
 }
