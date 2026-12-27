@@ -49,6 +49,7 @@ const P = {
  back: '<path d="M15 5l-7 7 7 7"/>',
  next: '<path d="M9 5l7 7-7 7"/>',
  share: '<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',
+ hand: '<path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V6a1.5 1.5 0 0 1 3 0v6M16 9.5a1.5 1.5 0 0 1 3 0V15a6 6 0 0 1-6 6h-1a6 6 0 0 1-5-2.7L4 14a1.5 1.5 0 0 1 2.4-1.7L7 13"/>',
  more: '<circle cx="12" cy="5" r="1.1"/><circle cx="12" cy="12" r="1.1"/><circle cx="12" cy="19" r="1.1"/>',
  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
  image: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 8"/>',
@@ -225,7 +226,7 @@ const stagger = el => { if (el && !calm()) { el.classList.remove('anim-in'); voi
 const rememberPage = () => { try { const h = location.hash.split('#')[1]; sessionStorage.setItem('freelo-back', h ? '#' + h : ''); } catch {} };
 const GICON = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 function login(why = 'Sign in to Freelo') {
- modal(`<h2>${esc(why)}</h2><p class="sub">Freelo is free. Your email is never shown to anyone, and your photo stays hidden unless you turn it on.</p>
+ modal(`<h2>${esc(why)}</h2><p class="sub">Freelo is free. Your email is never shown to other users, and your photo stays hidden unless you turn it on.</p>
   <button class="btn wide line" id="g" type="button">${GICON}Continue with Google</button>
   <p class="small" style="text-align:center;margin:14px 0 6px">or get a sign-in link by email</p>
   <form id="ef"><input type="email" required maxlength="120" placeholder="you@gmail.com" autocomplete="email" aria-label="Email"><button class="btn soft wide" style="margin-top:8px">Send sign-in link</button></form>
@@ -247,11 +248,19 @@ async function loadProfile() {
  if (profile?.city && AREAS[profile.city] && !store.get('freelo-city')) { city = profile.city; paintCity(); }
  paintMe(); badges(); listen();
  if (profile && !profile.onboarded) setTimeout(welcomeName, 300);
+ else setTimeout(teamNotices, 600);
 }
 function paintMe() {
  const b = $('#me');
  if (!user) { b.innerHTML = ic('user'); b.setAttribute('aria-label', 'Sign in'); return; }
  b.innerHTML = avatarHtml(profile?.name, profile?.avatar); b.setAttribute('aria-label', 'Your profile');
+}
+async function teamNotices() {
+ if (!user || dlg.open || $('.onb')) return;
+ const { data } = await db.rpc('my_notices');
+ if (!data?.length || dlg.open) return;
+ modal(`<h2>Message from the Freelo team</h2>${data.map(n => `<div class="note" style="margin-top:10px;color:var(--ink)">${esc(n.body)}<div class="small" style="margin-top:4px">${ago(n.at)}</div></div>`).join('')}<div class="actions"><button class="btn wide" data-act="close" type="button">OK</button></div>`);
+ dlg.addEventListener('close', () => { db.rpc('seen_notices').then(() => {}); }, { once: true });
 }
 function welcomeName() {
  if (!user || !profile || profile.onboarded) return;
@@ -277,13 +286,18 @@ async function badges() {
  $$('[data-badge=chats]').forEach(el => { el.textContent = chats || ''; if (el.classList.contains('count')) el.hidden = !chats; });
  $$('[data-badge=mine]').forEach(el => { el.textContent = mine || ''; if (el.classList.contains('count')) el.hidden = !mine; });
  setTimeout(() => { ping('[data-badge=chats]', chats > prev[0]); ping('[data-badge=mine]', mine > prev[1]); });
+ const reps = profile?.is_admin ? +badgeData.reports || 0 : 0;
+ $('#me').classList.toggle('alert', reps > 0);
+ if (reps) $('#me').setAttribute('aria-label', `Your profile, ${plural(reps, 'open report', 'open reports')}`);
+ if (+badgeData.notices) teamNotices();
  document.title = (chats + mine ? `(${chats + mine}) ` : '') + 'Freelo: give and get things free in Pakistan';
 }
 function listen() {
  if (live) db.removeChannel(live);
  live = db.channel('me-' + user.id)
   .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'requests' }, p => {
-   if (p.new.user_id !== user.id) { toast('Someone asked for one of your items'); badges(); if (route().name === 'mine') mine(); }
+   if (p.new.user_id !== user.id) { if (p.new.status === 'pending') toast('Someone asked for one of your items'); badges(); if (route().name === 'mine') mine(); }
+   else if (p.new.status === 'accepted') { toast('Someone has what you need. Open Chats to plan the pickup.'); badges(); if (['mine', 'chats'].includes(route().name)) go(); }
   })
   .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'requests' }, p => {
    if (p.new.user_id === user.id && p.new.status === 'accepted' && p.old?.status !== 'accepted') toast('Good news: a giver chose you. Open Chats to plan the pickup.');
@@ -336,7 +350,7 @@ function paintInstall() {
 
 /* ---------- city ---------- */
 function paintCity() { $('#cityName').textContent = city; }
-function setCity(c, quiet) { if (!AREAS[c]) return; city = c; store.set('freelo-city', c); st.area = ''; paintCity(); if (!quiet && route().name === 'browse') browse(); }
+function setCity(c, quiet) { if (!AREAS[c]) return; city = c; store.set('freelo-city', c); st.area = ''; paintCity(); if (!quiet && route().name === 'browse') browse(); if (!quiet && route().name === 'needs') needs(); }
 $('#cityBtn').onclick = () => {
  sheet(`<h2>Choose your city</h2><p class="sub">You will see free items from this city.</p><input id="cs" type="search" placeholder="Search cities" aria-label="Search cities" maxlength="30" style="margin-top:6px">
   <div class="citylist" id="cl">${CITIES.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === city}">${esc(c)}</button>`).join('')}</div>`);
@@ -409,13 +423,16 @@ function browse() {
  <div class="listhead"><h2>Free in ${esc(city)}</h2><div class="ctl">
   ${AREAS[city].length ? `<select id="ar" aria-label="Area"><option value="">All areas</option>${opts(AREAS[city], st.area)}</select>` : ''}
   <select id="so" aria-label="Sort"><option value="new"${st.sort === 'new' ? ' selected' : ''}>Newest</option><option value="soon"${st.sort === 'soon' ? ' selected' : ''}>Leaving soon</option></select></div></div>
+ <div id="sitenote"></div>
  <div class="grid" id="list">${'<div class="skel"></div>'.repeat(8)}</div><div class="more" id="more"></div>
+ <a class="needline" href="#/needs">${ic('hand')}<span class="grow"><b id="nl">People near you need things too</b><small>See what neighbours are asking for, or ask for something you need</small></span>${ic('next')}</a>
  <section class="words"><h2 class="t-sec">Words about giving</h2>${sliderHtml()}</section>
  <section style="margin-top:34px"><h2 class="t-sec">How Freelo works</h2><div class="settings">
   <div class="setrow">${ic('camera')}<div class="grow"><b>Post a photo</b><small>Takes a minute and costs nothing</small></div></div>
   <div class="setrow">${ic('heart')}<div class="grow"><b>Neighbours ask</b><small>You choose who gets it, no reasons needed</small></div></div>
   <div class="setrow">${ic('chat')}<div class="grow"><b>Chat and meet</b><small>Agree a public place and hand it over</small></div></div></div></section>`);
- startSlider(); paintInstall();
+ startSlider(); paintInstall(); siteNote();
+ db.from('needs').select('id', { count: 'exact', head: true }).eq('status', 'open').eq('city', city).gt('expires_at', new Date().toISOString()).then(({ count }) => { const n = $('#nl'); if (n && count) n.textContent = `${plural(count, 'person', 'people')} in ${city} ${count === 1 ? 'needs' : 'need'} something`; });
  db.rpc('stats').then(({ data }) => { const g = $('#gline'); if (data && g && +data.given >= 10) g.textContent = `${+data.given} things already found a new home. Yours could be next.`; });
  $('#sf').onsubmit = e => { e.preventDefault(); st.q = $('#q').value.trim().slice(0, 60); $('#q').blur(); load(); };
  $('#ar') && ($('#ar').onchange = e => { st.area = e.target.value; load(); });
@@ -424,9 +441,16 @@ function browse() {
  load();
  onboarding();
 }
+async function siteNote() {
+ const { data } = await db.rpc('site_notice');
+ const el = $('#sitenote'); if (!el) return;
+ const paused = profile?.blocked ? `<div class="sitenote stop">${ic('info')}<span>Your account is paused, so you can not post, ask or chat. Email <a href="mailto:shaheerawan001@gmail.com">the Freelo team</a> if this is a mistake.</span></div>` : '';
+ el.innerHTML = paused + (data && store.get('freelo-note') !== data ? `<div class="sitenote">${ic('bell')}<span>${esc(data)}</span><button type="button" id="snx" aria-label="Hide">${ic('x')}</button></div>` : '');
+ $('#snx')?.addEventListener('click', e => { store.set('freelo-note', data); e.target.closest('.sitenote').remove(); });
+}
 async function load(more = false) {
  st.page = more ? st.page + 1 : 0;
- let q = db.from('items').select('id,title,category,area,city,photos,condition,created_at,status').eq('status', 'available').eq('city', city).gt('expires_at', new Date().toISOString())
+ let q = db.from('items').select('id,title,description,category,area,city,photos,condition,created_at,status').eq('status', 'available').eq('hidden', false).eq('city', city).gt('expires_at', new Date().toISOString())
   .order(st.sort === 'soon' ? 'expires_at' : 'created_at', { ascending: st.sort === 'soon' }).range(st.page * PAGE, st.page * PAGE + PAGE - 1);
  if (st.cat) q = q.eq('category', st.cat);
  if (st.area) q = q.eq('area', st.area);
@@ -442,7 +466,7 @@ async function load(more = false) {
 function cardHtml(i) {
  const src = photoUrl(i.photos?.[0]);
  return `<a class="card" href="#/item/${+i.id}"><div class="ph">${src ? `<img loading="lazy" alt="" src="${esc(src)}">` : `<span class="noimg">${ic(i.category)}</span>`}${i.status && i.status !== 'available' ? `<span class="state">${esc(i.status)}</span>` : ''}</div>
-  <div class="body"><h3>${esc(i.title)}</h3><div class="meta">${ic('pin')}<span>${esc(i.area)}, ${ago(i.created_at)}</span></div></div></a>`;
+  <div class="body"><h3>${esc(i.title)}</h3>${i.description ? `<p class="snip">${esc(i.description)}</p>` : ''}<div class="meta">${ic('pin')}<span>${esc(i.area)}, ${ago(i.created_at)}</span></div></div></a>`;
 }
 
 /* ---------- item ---------- */
@@ -469,15 +493,16 @@ async function item(id) {
  const myReq = reqRes.data, giver = cardRes.data;
  const pics = (i.photos || []).map(photoUrl).filter(Boolean);
  let action = '', status = '';
- if (mine) { action = `<a class="btn" href="#/mine">See requests</a><a class="btn line" href="#/edit/${+i.id}">${ic('edit')}Edit</a>`; status = `<div class="status">This is your item. ${i.status === 'available' ? 'People can ask for it now.' : 'Status: ' + esc(i.status) + '.'}</div>`; }
+ if (mine) { action = `<a class="btn" href="#/mine">See requests</a><a class="btn line" href="#/edit/${+i.id}">${ic('edit')}Edit</a>`; status = i.hidden ? `<div class="status no">Hidden by the Freelo team. ${esc(i.hidden_note || '')}</div>` : `<div class="status">This is your item. ${i.status === 'available' ? 'People can ask for it now.' : 'Status: ' + esc(i.status) + '.'}</div>`; }
+ else if (i.hidden) status = `<div class="status no">This post is hidden while the Freelo team checks it.</div>`;
  else if (myReq) {
   const [cls, text] = REQ_TEXT[myReq.status] || REQ_TEXT.pending;
   status = `<div class="status ${cls}">${text}</div>`;
   if (myReq.status === 'accepted') action = `<a class="btn" href="#/chat/${+myReq.id}">${ic('chat')}Open chat with the giver</a>`;
   if (myReq.status === 'pending') action = `<button class="btn line" id="cancel" type="button">Cancel my request</button>`;
  }
- else if (i.status === 'available') action = `<button class="btn" id="ask" type="button">${ic('heart')}Ask for this item</button>`;
- else status = `<div class="status no">This item is already reserved for someone.</div>`;
+ else if (i.status === 'available' && !i.hidden) action = `<button class="btn" id="ask" type="button">${ic('heart')}Ask for this item</button>`;
+ else status = `<div class="status no">This item is already ${i.status === 'given' ? 'given to' : 'reserved for'} someone.</div>`;
  const shareBtn = `<button class="icon-btn" id="share" type="button" aria-label="Share this item">${ic('share')}</button>`;
  view(`<div class="item">
   <div class="gal"><div class="track" id="track">${pics.length ? pics.map((p, n) => `<img alt="${esc(i.title)}, photo ${n + 1}" src="${esc(p)}"${n ? ' loading="lazy"' : ''}>`).join('') : `<div class="noimg">${ic(i.category)}</div>`}</div>
@@ -487,7 +512,8 @@ async function item(id) {
    <h1>${esc(i.title)}</h1>
    <div class="where"><span>${ic('pin')}${esc(i.area)}, ${esc(i.city)}</span><span>${ic('clock')}${ago(i.created_at)}</span></div>
    <div class="facts"><div class="fact">${ic(i.category)}<div><small>Category</small><b>${esc(i.category)}</b></div></div><div class="fact">${ic('star')}<div><small>Condition</small><b>${esc(i.condition)}</b></div></div></div>
-   ${i.description ? `<p class="desc">${esc(i.description)}</p>` : ''}
+   <h2 class="t-sec" style="margin:16px 0 0">Description</h2>
+   ${i.description ? `<p class="desc">${esc(i.description)}</p>` : `<p class="desc sub">${mine ? 'You did not add a description. Tap Edit to tell people what is good and what is not.' : 'The giver did not add a description. If you are chosen, ask in the chat before you travel.'}</p>`}
    ${giver && !mine ? `<div class="trust"><span class="badge">${ic(giver.google ? 'verified' : 'user')}</span><div><div class="t1">About the giver</div><div class="t2">${trustHtml(giver, 'giver')}</div></div></div>` : ''}
    ${status}
    <div class="actionbar">${action}${shareBtn}</div>
@@ -497,15 +523,14 @@ async function item(id) {
     <li>Meet in a public place in daylight and bring someone with you.</li>
     <li>Never pay money or share bank details, even for "delivery". Report anyone who asks.</li></ul></details>
    ${mine ? '' : `<button class="linkbtn" id="rep" type="button">Report this post</button>`}
+   ${profile?.is_admin ? adminBar('item', i) : ''}
   </div></div>`, { bar: innerWidth < 900 });
  $('#bk').onclick = () => history.length > 1 ? history.back() : (location.hash = '#/');
  const tr = $('#track');
  if (pics.length > 1) tr.addEventListener('scroll', () => { const n = Math.round(tr.scrollLeft / tr.clientWidth); $$('.gdots i').forEach((d, k) => d.classList.toggle('on', k === n)); }, { passive: true });
  $('#share').onclick = async () => {
   const url = HOME + '#/item/' + i.id, text = `${i.title} is free on Freelo (${i.area}, ${i.city})`;
-  if (navigator.share) { try { await navigator.share({ title: 'Freelo', text, url }); } catch {} return; }
-  sheet(`<h2>Share this item</h2><div class="menu"><a href="${esc('https://wa.me/?text=' + encodeURIComponent(text + ': ' + url))}" target="_blank" rel="noopener noreferrer">${ic('chat')}Share on WhatsApp</a><button type="button" id="cp">${ic('share')}Copy link</button></div>`);
-  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { toast(url); } dlg.close(); };
+  shareIt('Share this item', text, url);
  };
  $('#ask')?.addEventListener('click', () => {
   if (!needLogin('Sign in to ask for this item')) return;
@@ -516,16 +541,23 @@ async function item(id) {
   $('#rf').onsubmit = async e => { e.preventDefault(); const b = $('button', e.target); b.disabled = true; try { await run(db.from('requests').insert({ item_id: i.id, note: $('#note').value.trim() || null })); dlg.close(); toast('Request sent. We will tell you when the giver chooses.'); celebrate(); askAlerts(); item(id); } catch { b.disabled = false; } };
  });
  $('#cancel')?.addEventListener('click', async () => { if (await confirmBox('Cancel your request?', 'The giver will no longer see your request.', 'Cancel request', true)) { await run(db.from('requests').delete().eq('id', myReq.id)); toast('Request cancelled'); item(id); } });
- $('#rep')?.addEventListener('click', () => report(i.id, 'post'));
+ $('#rep')?.addEventListener('click', () => report({ item_id: i.id }, 'post'));
+ wireAdminBar(() => item(id));
 }
-function report(itemId, what, extra = '') {
+async function shareIt(title, text, url) {
+ if (navigator.share) { try { await navigator.share({ title: 'Freelo', text, url }); } catch {} return; }
+ sheet(`<h2>${title}</h2><div class="menu"><a href="${esc('https://wa.me/?text=' + encodeURIComponent(text + ': ' + url))}" target="_blank" rel="noopener noreferrer">${ic('chat')}Share on WhatsApp</a><button type="button" id="cp">${ic('share')}Copy link</button></div>`);
+ $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { toast(url); } dlg.close(); };
+}
+function report(target, what) {
  if (!needLogin('Sign in to report')) return;
  sheet(`<h2>Report this ${what}</h2><form id="pf"><div class="seg" id="why">${['Asking for money', 'Banned item', 'Scam or fake', 'Rude or unsafe', 'Other'].map(r => `<button type="button" aria-pressed="false">${r}</button>`).join('')}</div>
   <textarea id="more" rows="2" maxlength="200" placeholder="Anything else (optional)" style="margin-top:12px"></textarea>
+  ${target.request_id ? '<p class="small" style="margin-top:10px">To check your report, the Freelo team will be able to read this chat.</p>' : ''}
   <div class="actions"><button class="btn wide">Send report</button></div></form>`);
  let why = '';
  $$('#why button', dlg).forEach(b => b.onclick = () => { why = b.textContent; $$('#why button', dlg).forEach(x => x.setAttribute('aria-pressed', x === b)); });
- $('#pf').onsubmit = async e => { e.preventDefault(); if (!why) return toast('Pick a reason'); try { await run(db.from('reports').insert({ item_id: itemId, reason: (why + '. ' + extra + $('#more').value.trim()).slice(0, 300) })); dlg.close(); toast('Report sent. Thank you for keeping Freelo safe.'); } catch {} };
+ $('#pf').onsubmit = async e => { e.preventDefault(); if (!why) return toast('Pick a reason'); try { await run(db.from('reports').insert({ ...target, reason: (why + '. ' + $('#more').value.trim()).trim().slice(0, 300) })); dlg.close(); toast('Report sent. Thank you for keeping Freelo safe.'); } catch {} };
 }
 async function askAlerts() {
  if (!pushOk() || Notification.permission !== 'default' || store.get('freelo-ask-push')) return;
@@ -544,7 +576,13 @@ async function squash(file) {
  for (const q of [.8, .68, .55, .42]) { const b = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (b && b.size < 380000) return b; }
  throw new Error('Photo is too big, try another one');
 }
-const give = () => giveForm(null);
+const NEED_COLS = 'id,title,details,category,city,area,status,created_at,expires_at';
+async function give(needId) {
+ if (!needId || !user) return giveForm(null);
+ const { data: n } = await db.from('needs').select(NEED_COLS).eq('id', needId).maybeSingle();
+ if (!n || n.status !== 'open') return view(emptyState('Someone already helped', 'This need is closed now. Thank you for wanting to help.', '<a class="btn" href="#/needs">See other needs</a>'));
+ giveForm(null, n);
+}
 async function edit(id) {
  if (!needLogin('Sign in to edit')) return;
  const i = (await db.from('items').select('*').eq('id', id).maybeSingle()).data;
@@ -552,19 +590,19 @@ async function edit(id) {
  if (i.status === 'given') return view(emptyState('This item was already given', 'Given items can not be edited.', '<a class="btn" href="#/mine">My stuff</a>'));
  giveForm(i);
 }
-function giveForm(old) {
+function giveForm(old, need = null) {
  if (!needLogin('Sign in to give an item')) return view(emptyState('Sign in to give an item', 'It takes less than a minute.', '<button class="btn" data-act="login" type="button">Sign in</button>'));
  const f = old ? { photos: (old.photos || []).map(p => ({ path: p, url: photoUrl(p) })), title: old.title, desc: old.description || '', cat: old.category, cond: old.condition, city: old.city, area: old.area }
-  : { photos: [], title: '', desc: '', cat: '', cond: 'Good', city: AREAS[profile?.city] ? profile.city : city, area: '' };
+  : { photos: [], title: need?.title || '', desc: '', cat: CATS.includes(need?.category) ? need.category : '', cond: 'Good', city: AREAS[need?.city] ? need.city : AREAS[profile?.city] ? profile.city : city, area: '' };
  const removed = [];
- let step = 0;
+ let step = 0, nudged = false;
  const names = ['Photos', 'About the item', 'Pickup'];
  const paint = () => {
   view(`<div class="form"><div class="steps-top"><div class="stepname">Step ${step + 1} of 3: ${names[step]}</div><div class="progress"><i style="width:${(step + 1) * 33.4}%"></i></div></div><div id="stp"></div></div>
-   <div class="footbar"><div class="in">${step ? `<button class="btn line" id="bk" type="button">${ic('back')}Back</button>` : `<a class="btn line" href="${old ? '#/mine' : '#/'}">Cancel</a>`}<button class="btn" id="nx" type="button">${step < 2 ? 'Next' : old ? 'Save changes' : 'Post for free'}</button></div></div>`, { bar: true });
+   <div class="footbar"><div class="in">${step ? `<button class="btn line" id="bk" type="button">${ic('back')}Back</button>` : `<a class="btn line" href="${old ? '#/mine' : need ? '#/need/' + +need.id : '#/'}">Cancel</a>`}<button class="btn" id="nx" type="button">${step < 2 ? 'Next' : old ? 'Save changes' : need ? 'Give this item' : 'Post for free'}</button></div></div>`, { bar: true });
   const s = $('#stp');
   if (step === 0) {
-   s.innerHTML = `<h1 class="t-page">${old ? 'Edit your photos' : 'Add photos'}</h1><p class="sub">Clear photos get picked up faster. Add up to 4, the first one is the cover.</p>
+   s.innerHTML = `${need ? `<div class="status">You are helping a neighbour in ${esc(need.area)} who needs: ${esc(need.title)}. Only they will see this item, and a chat will open.</div>` : ''}<h1 class="t-page">${old ? 'Edit your photos' : 'Add photos'}</h1><p class="sub">Clear photos get picked up faster. Add up to 4, the first one is the cover.</p>
     ${f.photos.length < 4 ? `<button type="button" class="drop" id="add">${ic('camera')}<strong>${f.photos.length ? 'Add another photo' : 'Take or choose a photo'}</strong><span class="small">At least one photo is needed</span></button>` : ''}
     <input type="file" id="file" accept="image/*" multiple class="sr">
     <div class="thumbs">${f.photos.map((p, n) => `<div class="t"><img alt="Photo ${n + 1}" src="${esc(p.url)}">${n ? '' : '<span class="cover">Cover</span>'}<button type="button" class="x" data-n="${n}" aria-label="Remove photo ${n + 1}">${ic('x')}</button></div>`).join('')}</div>
@@ -579,13 +617,17 @@ function giveForm(old) {
   if (step === 1) {
    s.innerHTML = `<h1 class="t-page">About the item</h1>
     <label class="f" for="t">What are you giving?</label><input id="t" maxlength="80" placeholder="For example: wooden study table" value="${esc(f.title)}">
+    <label class="f" for="d">Description</label><p class="small" style="margin:0 0 6px">Tell people what it is, what is good about it, and any problem it has.</p>
+    <textarea id="d" rows="5" maxlength="800" placeholder="For example: Gas heater, 2 years old. Heats one room well. The handle is broken but it is safe to use.">${esc(f.desc)}</textarea>
+    <div class="chips" id="dc">${['What is good', 'Any problem', 'Age and size', 'Pickup time'].map(x => `<button type="button">${ic('plus')}${x}</button>`).join('')}<span class="small" id="dn">${f.desc.length}/800</span></div>
+    <p class="small" style="margin:6px 0 0">Do not write your home address or phone number.</p>
     <label class="f">Category</label><div class="catgrid" id="cg">${CATS.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${f.cat === c}">${ic(c)}${esc(c)}</button>`).join('')}</div>
     <label class="f">Condition</label><div class="seg" id="cond">${CONDS.map(x => `<button type="button" aria-pressed="${x === f.cond}">${x}</button>`).join('')}</div>
-    <label class="f" for="d">Details (optional)</label><textarea id="d" rows="4" maxlength="800" placeholder="Size, any defect, when it can be picked up. Do not write your home address or phone number.">${esc(f.desc)}</textarea>
     <div class="note"><b>Not allowed:</b> medicines, drugs, tobacco, alcohol, weapons, fireworks, ID cards, SIMs, bank cards, stolen or fake items, wild animals. Posts asking for money are removed.</div>`;
    $$('#cg button').forEach(b => b.onclick = () => { f.cat = b.dataset.c; $$('#cg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
    $$('#cond button').forEach(b => b.onclick = () => { f.cond = b.textContent; $$('#cond button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-   $('#t').oninput = e => f.title = e.target.value; $('#d').oninput = e => f.desc = e.target.value;
+   $('#t').oninput = e => f.title = e.target.value; $('#d').oninput = e => { f.desc = e.target.value; $('#dn').textContent = f.desc.length + '/800'; };
+   $$('#dc button').forEach(b => b.onclick = () => { const d = $('#d'), v = d.value.trimEnd(); d.value = ((v ? v + '\n' : '') + b.textContent + ': ').slice(0, 800); d.dispatchEvent(new Event('input')); d.focus(); d.setSelectionRange(d.value.length, d.value.length); });
   }
   if (step === 2) {
    const list = AREAS[f.city] || [], other = f.area && !list.includes(f.area);
@@ -602,7 +644,7 @@ function giveForm(old) {
   $('#bk')?.addEventListener('click', () => { step--; paint(); });
   $('#nx').onclick = () => {
    if (step === 0 && !f.photos.length) return toast('Please add at least one photo');
-   if (step === 1) { f.title = $('#t').value.trim(); if (f.title.length < 3) { $('#t').focus(); return toast('Please write what you are giving'); } if (!f.cat) return toast('Please choose a category'); }
+   if (step === 1) { f.title = $('#t').value.trim(); if (f.title.length < 3) { $('#t').focus(); return toast('Please write what you are giving'); } if (!f.cat) return toast('Please choose a category'); if (!f.desc.trim() && !nudged) { nudged = true; $('#d').scrollIntoView({ block: 'center' }); $('#d').focus(); return toast('A short description helps people decide. Tap Next again to skip.'); } }
    if (step < 2) { step++; return paint(); }
    if (!f.area || f.area.length < 2) return toast('Please choose or type your area');
    if (!$('#ok').checked) return toast('Please confirm the item is yours and safe to give');
@@ -625,9 +667,14 @@ function giveForm(old) {
     toast('Changes saved'); location.hash = '#/item/' + old.id;
    } else {
     const r = await run(db.from('items').insert(row).select('id').single());
+    if (need) {
+     const { data: rid, error } = await db.rpc('offer_need', { n: need.id, i: r.id });
+     if (!error) { toast('Thank you. Now agree on a pickup in the chat.'); celebrate(); badges(); location.hash = '#/chat/' + rid; return; }
+     toast(nice(error.message) + ' Your item is posted for everyone instead.');
+    }
     posted(r.id, row.title);
    }
-  } catch { b.disabled = false; b.textContent = old ? 'Save changes' : 'Post for free'; }
+  } catch { b.disabled = false; b.textContent = old ? 'Save changes' : need ? 'Give this item' : 'Post for free'; }
  };
  paint();
 }
@@ -643,7 +690,7 @@ let tab = 'giving';
 const PILL = { pending: '<span class="pill wait">Waiting for the giver</span>', accepted: '<span class="pill">The giver chose you</span>', declined: '<span class="pill no">Went to someone else</span>', closed: '<span class="pill no">Went to someone else</span>' };
 async function mine() {
  if (!needLogin('Sign in to see your items')) return view(emptyState('Your items and requests live here', 'Sign in to give things away or ask for them.', '<button class="btn" data-act="login" type="button">Sign in</button>'));
- view(`<h1 class="t-page">My stuff</h1><div class="tabsw" role="group" aria-label="Show"><button type="button" data-t="giving" aria-pressed="${tab === 'giving'}">I'm giving</button><button type="button" data-t="getting" aria-pressed="${tab === 'getting'}">I asked for</button></div><div id="ml"><div class="skel" style="aspect-ratio:5/1"></div></div>`, { keepScroll: mine.keep });
+ view(`<h1 class="t-page">My stuff</h1><div class="tabsw" role="group" aria-label="Show"><button type="button" data-t="giving" aria-pressed="${tab === 'giving'}">I'm giving</button><button type="button" data-t="getting" aria-pressed="${tab === 'getting'}">I asked for</button><button type="button" data-t="needs" aria-pressed="${tab === 'needs'}">I need</button></div><div id="ml"><div class="skel" style="aspect-ratio:5/1"></div></div>`, { keepScroll: mine.keep });
  mine.keep = false;
  $$('[data-t]').forEach(b => b.onclick = () => { tab = b.dataset.t; mine(); });
  const el = $('#ml');
@@ -656,10 +703,10 @@ async function mine() {
    const expired = new Date(i.expires_at) < new Date() && i.status === 'available';
    const rq = (i.requests || []).filter(r => r.status === 'pending' || r.status === 'accepted').sort((a, b) => (b.status === 'accepted') - (a.status === 'accepted') || new Date(a.created_at) - new Date(b.created_at));
    const src = photoUrl(i.photos?.[0]);
-   const pill = i.status === 'given' ? '<span class="pill done">Given</span>' : i.status === 'reserved' ? '<span class="pill wait">Reserved</span>' : expired ? '<span class="pill no">Hidden, 30 days passed</span>' : '<span class="pill">Available</span>';
+   const pill = i.hidden ? '<span class="pill no">Hidden by the Freelo team</span>' : i.status === 'given' ? '<span class="pill done">Given</span>' : i.status === 'reserved' ? '<span class="pill wait">Reserved</span>' : expired ? '<span class="pill no">Hidden, 30 days passed</span>' : '<span class="pill">Available</span>';
    const primary = i.status === 'reserved' ? `<button type="button" class="btn sm" data-given="${+i.id}">${ic('check')}Mark as given</button>` : expired ? `<button type="button" class="btn sm" data-renew="${+i.id}">Show again</button>` : '';
    return `<div class="row giverow"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${ic(i.category)}</span>`}
-    <div class="grow"><a class="title" href="#/item/${+i.id}">${esc(i.title)}</a><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px">${pill}${i.status === 'available' && !expired ? `<span class="small">${rq.length ? plural(rq.length, 'person asked', 'people asked') : 'No requests yet'}</span>` : ''}</div>${primary ? `<div class="acts">${primary}</div>` : ''}</div>
+    <div class="grow"><a class="title" href="#/item/${+i.id}">${esc(i.title)}</a><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px">${pill}${i.status === 'available' && !expired ? `<span class="small">${rq.length ? plural(rq.length, 'person asked', 'people asked') : 'No requests yet'}</span>` : ''}</div>${i.hidden && i.hidden_note ? `<div class="small" style="margin-top:4px">Reason: ${esc(i.hidden_note)}</div>` : ''}${primary ? `<div class="acts">${primary}</div>` : ''}</div>
     ${i.status !== 'given' ? `<button type="button" class="icon-btn" style="box-shadow:none" data-menu="${+i.id}" aria-label="More options for ${esc(i.title)}">${ic('more')}</button>` : ''}</div>
      ${rq.map(r => { const name = esc(r.profiles?.name || 'Someone'); return `<div class="ask"><span class="avatar" style="width:36px;height:36px;cursor:default">${avatarHtml(r.profiles?.name, r.profiles?.avatar)}</span><div class="grow"><div class="who">${name} <span class="small">asked ${ago(r.created_at)}</span></div>
       ${cards[r.user_id] ? `<div class="trustline">${ic(cards[r.user_id].google ? 'verified' : 'user')}<span>${trustHtml(cards[r.user_id], 'asker')}</span></div>` : ''}${r.note ? `<div class="msg">${esc(r.note)}</div>` : ''}
@@ -681,6 +728,15 @@ async function mine() {
    $('#m-renew')?.addEventListener('click', () => { dlg.close(); renew(i.id); });
    $('#m-del').onclick = async () => { dlg.close(); if (!await confirmBox('Delete this post?', 'This can not be undone. Anyone who asked for it will see it is gone.', 'Delete', true)) return; await run(db.from('items').delete().eq('id', i.id)); if (i.photos?.length) db.storage.from('photos').remove(i.photos); again(); };
   });
+ } else if (tab === 'needs') {
+  const list = await run(db.rpc('my_needs')) || [];
+  stagger(el);
+  el.innerHTML = (list.length ? `<p style="margin:0 0 12px"><a class="btn sm" href="#/ask">${ic('plus')}Ask for something</a></p>` : '') + list.map(n => {
+   const expired = n.status === 'open' && new Date(n.expires_at) < new Date();
+   const pill = n.hidden ? '<span class="pill no">Hidden by the Freelo team</span>' : expired ? '<span class="pill no">Hidden, 30 days passed</span>' : { open: '<span class="pill wait">Waiting for a giver</span>', matched: '<span class="pill">Someone has it for you</span>', met: '<span class="pill done">Received</span>', closed: '<span class="pill done">Closed</span>' }[n.status];
+   return `<div class="row"><span class="thumb">${ic(n.category)}</span><div class="grow"><a class="title" href="#/need/${+n.id}">${esc(n.title)}</a><div style="margin-top:4px">${pill}</div>${n.hidden && n.hidden_note ? `<div class="small" style="margin-top:4px">Reason: ${esc(n.hidden_note)}</div>` : ''}
+    <div class="acts">${n.chat ? `<a class="btn sm" href="#/chat/${+n.chat}">${ic('chat')}Open chat</a>` : ''}${expired ? `<button type="button" class="btn sm" data-nrenew="${+n.id}">Show again</button>` : ''}${n.status === 'open' && !n.hidden ? `<a class="btn sm line" href="#/ask/${+n.id}">Edit</a><button type="button" class="linkbtn" data-nclose="${+n.id}">I don't need it now</button>` : ''}${n.status !== 'matched' ? `<button type="button" class="linkbtn" data-ndel="${+n.id}">Delete</button>` : ''}</div></div></div>`;
+  }).join('') || emptyState('You haven\u2019t asked for anything', 'Need a heater, books or a cot? Tell your neighbours. Nobody has to know why.', '<a class="btn" href="#/ask">Ask for something</a>');
  } else {
   const reqs = await run(db.from('requests').select('*, items(id,title,photos,status,area,city,category)').eq('user_id', user.id).order('created_at', { ascending: false }));
   stagger(el);
@@ -698,7 +754,119 @@ async function mine() {
  $$('[data-dec]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Not this time?', 'They will see that the item went to someone else. No reason is shown.', 'Yes')) return; await run(db.rpc('decline_request', { r: +b.dataset.dec })); again(); });
  $$('[data-cancel]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Are you sure?', 'This cancels the request and closes the chat.', 'Yes, cancel', true)) return; await run(db.from('requests').delete().eq('id', +b.dataset.cancel)); again(); });
  $$('[data-given]', el).forEach(b => b.onclick = () => markGiven(+b.dataset.given));
+ $$('[data-nrenew]', el).forEach(b => b.onclick = async () => { await run(db.from('needs').update({ expires_at: new Date(Date.now() + 29.9 * 864e5).toISOString() }).eq('id', +b.dataset.nrenew)); toast('Your need is showing again'); again(); });
+ $$('[data-nclose]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Close this need?', 'Neighbours will not see it any more.', 'Yes, close it')) return; await run(db.from('needs').update({ status: 'closed' }).eq('id', +b.dataset.nclose)); again(); });
+ $$('[data-ndel]', el).forEach(b => b.onclick = async () => { if (!await confirmBox('Delete this need?', 'This can not be undone.', 'Delete', true)) return; await run(db.from('needs').delete().eq('id', +b.dataset.ndel)); again(); });
  $$('[data-renew]', el).forEach(b => b.onclick = () => renew(+b.dataset.renew));
+}
+
+/* ---------- needs: people ask for something, someone who has it offers it ---------- */
+const nst = { cat: '', q: '', page: 0 };
+function needRow(n) {
+ return `<a class="row need" href="#/need/${+n.id}"><span class="thumb">${ic(n.category)}</span><div class="grow"><b class="title">${esc(n.title)}</b>${n.details ? `<p class="snip">${esc(n.details)}</p>` : ''}<div class="small">${ic('pin')} ${esc(n.area)}, ${ago(n.created_at)}</div></div>${ic('next')}</a>`;
+}
+function needs() {
+ view(`<div class="needtop"><div><h1 class="t-page">Needed in ${esc(city)}</h1><p class="sub">Neighbours are asking for these. If you have one at home, you can make their day.</p></div>
+  <a class="btn" href="#/ask">${ic('plus')}Ask for something</a></div>
+ <form class="search" id="nf" role="search">${ic('search')}<input id="nq" type="search" maxlength="60" placeholder="Search needs" value="${esc(nst.q)}" aria-label="Search needs" enterkeyhint="search"><button class="btn sm">Search</button></form>
+ <div class="listhead" style="margin-top:12px"><select id="nc" aria-label="Category"><option value="">All categories</option>${opts(CATS, nst.cat)}</select></div>
+ <div id="nl2">${'<div class="skel" style="aspect-ratio:5/1;margin-bottom:10px"></div>'.repeat(3)}</div><div class="more" id="nm"></div>`);
+ $('#nf').onsubmit = e => { e.preventDefault(); nst.q = $('#nq').value.trim().slice(0, 60); $('#nq').blur(); loadNeeds(); };
+ $('#nc').onchange = e => { nst.cat = e.target.value; loadNeeds(); };
+ loadNeeds();
+}
+async function loadNeeds(more = false) {
+ nst.page = more ? nst.page + 1 : 0;
+ let q = db.from('needs').select(NEED_COLS).eq('status', 'open').eq('city', city).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).range(nst.page * PAGE, nst.page * PAGE + PAGE - 1);
+ if (nst.cat) q = q.eq('category', nst.cat);
+ const term = nst.q.replace(/[^\p{L}\p{N} -]/gu, ' ').trim();
+ if (term) q = q.or(`title.ilike.*${term}*,details.ilike.*${term}*`);
+ let rows; try { rows = await run(q); } catch { rows = []; }
+ const el = $('#nl2'); if (!el) return;
+ const html = rows.map(needRow).join('');
+ if (more) el.insertAdjacentHTML('beforeend', html);
+ else { stagger(el); el.innerHTML = html || emptyState(term || nst.cat ? 'No needs found' : 'Nobody has asked yet', term || nst.cat ? 'Try another word or category.' : 'Need a heater, school books or a cot? Ask here. Your name is not shown.', '<a class="btn" href="#/ask">Ask for something</a>'); }
+ $('#nm').innerHTML = rows.length === PAGE ? '<button class="btn line" type="button" id="nmb">Show more</button>' : '';
+ $('#nmb')?.addEventListener('click', () => loadNeeds(true));
+}
+async function need(id) {
+ view('<div class="form"><div class="skel" style="aspect-ratio:3/1;margin-top:20px"></div></div>');
+ const [nr, cr] = await Promise.all([db.from('needs').select(NEED_COLS).eq('id', id).maybeSingle(), db.rpc('need_card', { n: id })]);
+ const n = nr.data, card = cr.data;
+ if (!n) return view(emptyState('This need is closed', 'Someone already helped, or it was removed.', '<a class="btn" href="#/needs">See other needs</a>'));
+ const mine = !!card?.mine, open = n.status === 'open' && new Date(n.expires_at) > new Date();
+ const ST = { matched: 'Someone already has this and is giving it.', met: 'This need was met. Alhamdulillah.', closed: 'This need is closed.' };
+ const action = mine ? `<a class="btn" href="#/mine" id="tomine">Manage my need</a>${open ? `<a class="btn line" href="#/ask/${+n.id}">${ic('edit')}Edit</a>` : ''}` : open ? `<button class="btn" id="have" type="button">${ic('gift')}I have this</button>` : '';
+ view(`<div class="form needpage"><a class="linkbtn backlink" href="#/needs">${ic('back')}All needs</a>
+  <div class="needhead"><span class="ci">${ic(n.category)}</span><div><div class="small">Someone needs</div><h1>${esc(n.title)}</h1></div></div>
+  <div class="where"><span>${ic('pin')}${esc(n.area)}, ${esc(n.city)}</span><span>${ic('clock')}${ago(n.created_at)}</span><span>${ic('tag')}${esc(n.category)}</span></div>
+  ${n.details ? `<h2 class="t-sec" style="margin:16px 0 0">Details</h2><p class="desc">${esc(n.details)}</p>` : ''}
+  ${card && !mine ? `<div class="trust"><span class="badge">${ic(card.google ? 'verified' : 'user')}</span><div><div class="t1">About this person</div><div class="t2">${trustHtml(card, 'asker')}</div></div></div>` : ''}
+  ${mine ? `<div class="status">This is your need. ${open ? 'We will tell you when someone has it.' : ST[n.status] || 'It is hidden because 30 days passed.'}</div>` : open ? '' : `<div class="status no">${ST[n.status] || 'This need has expired.'}</div>`}
+  <div class="actionbar">${action}<button class="icon-btn" id="share" type="button" aria-label="Share this need">${ic('share')}</button></div>
+  <details class="safety"><summary>${ic('shield')}Give safely</summary><ul><li>Give only things that are safe to use, and be honest about any problem.</li><li>Meet in a public place in daylight.</li><li>Never send money. Freelo is for things only. Report anyone who asks for cash.</li></ul></details>
+  ${mine ? '' : '<button class="linkbtn" id="rep" type="button">Report this need</button>'}
+  ${profile?.is_admin ? adminBar('need', n) : ''}</div>`, { bar: innerWidth < 900 });
+ $('#tomine')?.addEventListener('click', () => { tab = 'needs'; });
+ $('#share').onclick = () => shareIt('Share this need', `Someone in ${n.area}, ${n.city} needs: ${n.title}. Do you have one at home?`, HOME + '#/need/' + n.id);
+ $('#rep')?.addEventListener('click', () => report({ need_id: n.id }, 'need'));
+ $('#have')?.addEventListener('click', () => haveIt(n));
+ wireAdminBar(() => need(id));
+}
+async function haveIt(n) {
+ if (!needLogin('Sign in to help this neighbour')) return;
+ const { data: own } = await db.from('items').select('id,title,photos,category').eq('owner', user.id).eq('status', 'available').eq('hidden', false).order('created_at', { ascending: false }).limit(20);
+ if (!own?.length) { location.hash = '#/give/' + n.id; return; }
+ sheet(`<h2>What are you giving?</h2><p class="sub">Choose an item you already posted, or add a new one. A chat will open with the person.</p>
+  <div class="menu"><a href="#/give/${+n.id}" data-act="close">${ic('camera')}Add a new item</a>${own.map(i => { const src = photoUrl(i.photos?.[0]); return `<button type="button" data-own="${+i.id}">${src ? `<img alt="" src="${esc(src)}" class="mthumb">` : ic(i.category)}<span class="cut">${esc(i.title)}</span></button>`; }).join('')}</div>`);
+ $$('[data-own]', dlg).forEach(b => b.onclick = async () => {
+  const it = own.find(x => x.id === +b.dataset.own); dlg.close();
+  if (!await confirmBox('Give this item?', `"${it.title}" will be reserved for this person and a chat will open.`, 'Yes, give it')) return;
+  try { const rid = await run(db.rpc('offer_need', { n: n.id, i: it.id })); toast('Thank you. Now agree on a pickup in the chat.'); celebrate(); badges(); location.hash = '#/chat/' + rid; } catch { need(n.id); }
+ });
+}
+async function ask(id) {
+ if (!needLogin('Sign in to ask for something')) return view(emptyState('Ask for what you need', 'Sign in and tell your neighbours. Your name is not shown.', '<button class="btn" data-act="login" type="button">Sign in</button>'));
+ let old = null;
+ if (id) {
+  const [a, b] = await Promise.all([db.from('needs').select(NEED_COLS).eq('id', id).maybeSingle(), db.rpc('need_card', { n: id })]);
+  old = b.data?.mine ? a.data : null;
+  if (!old || old.status !== 'open') return view(emptyState('You can not edit this need', 'It is closed, or it is not yours.', '<a class="btn" href="#/needs">See all needs</a>'));
+ }
+ const f = old ? { title: old.title, desc: old.details || '', cat: old.category, city: old.city, area: old.area } : { title: '', desc: '', cat: '', city: AREAS[profile?.city] ? profile.city : city, area: '' };
+ const paint = keep => {
+  const list = AREAS[f.city] || [], other = f.area && !list.includes(f.area);
+  view(`<div class="form"><h1 class="t-page">${old ? 'Edit your need' : 'What do you need?'}</h1><p class="sub">Your name is not shown. You don't have to say why you need it.</p>
+   <label class="f" for="t">I need</label><input id="t" maxlength="80" placeholder="For example: room heater" value="${esc(f.title)}">
+   <label class="f" for="d">Details (optional)</label><textarea id="d" rows="3" maxlength="800" placeholder="Size, type, or when you need it. Do not write your home address or phone number.">${esc(f.desc)}</textarea>
+   <label class="f">Category</label><div class="catgrid" id="cg">${CATS.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${f.cat === c}">${ic(c)}${esc(c)}</button>`).join('')}</div>
+   <label class="f" for="ci">City</label><select id="ci">${opts(CITIES, f.city)}</select>
+   <label class="f" for="a">Area or sector</label>${list.length ? `<select id="a"><option value="">Choose your area</option>${opts(list, other ? '' : f.area)}<option value="__other"${other ? ' selected' : ''}>Other area</option></select>` : ''}
+   <input id="ao" maxlength="60" placeholder="Type your area" value="${esc(other || !list.length ? f.area : '')}"${list.length && !other ? ' hidden' : ''} style="margin-top:8px" aria-label="Your area">
+   <div class="note"><b>Please remember:</b> ask for things, not money. No medicines, weapons, SIMs or documents. You can have 5 open needs at one time.</div></div>
+   <div class="footbar"><div class="in"><a class="btn line" href="${old ? '#/mine' : '#/needs'}">Cancel</a><button class="btn" id="nx" type="button">${old ? 'Save changes' : 'Ask neighbours'}</button></div></div>`, { bar: true, keepScroll: keep });
+  $('#t').oninput = e => f.title = e.target.value; $('#d').oninput = e => f.desc = e.target.value;
+  $$('#cg button').forEach(b => b.onclick = () => { f.cat = b.dataset.c; $$('#cg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $('#ci').onchange = e => { f.city = e.target.value; f.area = ''; paint(true); };
+  $('#a')?.addEventListener('change', e => { const v = e.target.value; $('#ao').hidden = v !== '__other'; f.area = v === '__other' ? $('#ao').value.trim() : v; if (v === '__other') $('#ao').focus(); });
+  $('#ao').oninput = e => f.area = e.target.value.trim();
+  $('#nx').onclick = async e => {
+   const b = e.target.closest('button'), title = f.title.trim();
+   if (title.length < 3) { $('#t').focus(); return toast('Please write what you need'); }
+   if (!f.cat) return toast('Please choose a category');
+   if (!f.area || f.area.length < 2) return toast('Please choose or type your area');
+   b.disabled = true;
+   const row = { title, details: f.desc.trim() || null, category: f.cat, city: f.city, area: f.area.slice(0, 60) };
+   try {
+    if (old) { await run(db.from('needs').update(row).eq('id', old.id)); toast('Changes saved'); location.hash = '#/need/' + old.id; return; }
+    const r = await run(db.from('needs').insert(row).select('id').single());
+    view(`<div class="success"><svg class="flybox" viewBox="0 0 240 200" aria-hidden="true">${ART().replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg><h1>Your neighbours can see it now</h1><p class="sub">When someone has ${esc(title)}, we will tell you and a chat will open.</p>
+     <div class="actions" style="justify-content:center"><a class="btn" href="#/need/${+r.id}">View my need</a><a class="btn line" href="#/needs">See all needs</a></div></div>`);
+    celebrate(); askAlerts();
+   } catch { b.disabled = false; }
+  };
+ };
+ paint();
 }
 
 /* ---------- chats ---------- */
@@ -802,7 +970,7 @@ async function chat(id) {
   $('#o-given')?.addEventListener('click', async () => { dlg.close(); await run(db.from('items').update({ status: 'given' }).eq('id', r.items.id)); toast('Marked as given. Every act of goodness is charity.'); celebrate(); chat(id); });
   $('#o-cancel')?.addEventListener('click', async () => { dlg.close(); if (!await confirmBox('Cancel this handover?', giver ? 'The item will be available for others again.' : 'The giver will be able to choose someone else.', 'Yes, cancel', true)) return; await run(db.from('requests').delete().eq('id', id)); toast('Cancelled'); location.hash = '#/chats'; });
   $('#o-block').onclick = async () => { dlg.close(); if (!await confirmBox(`Block ${other.name}?`, 'You will not see each other\u2019s items and can not message each other. You can unblock from your profile.', 'Block', true)) return; try { await run(db.from('blocks').insert({ blocker: user.id, blocked: otherId })); toast('Blocked'); location.hash = '#/chats'; } catch {} };
-  $('#o-report').onclick = () => report(r.items.id, 'person', `Chat report about ${giver ? 'the receiver' : 'the giver'} on request ${+id}. `);
+  $('#o-report').onclick = () => report({ request_id: +id }, 'person');
  };
 }
 
@@ -820,7 +988,7 @@ async function prof() {
    ${ps !== 'no' ? `<div class="setrow">${ic('bell')}<div class="grow"><b>Alerts</b><small>When someone asks, chooses you, or sends a message</small></div><label class="switch"><input type="checkbox" id="pu"${ps === 'on' ? ' checked' : ''} aria-label="Alerts"><span></span></label></div>` : ''}
    ${canInstall() ? `<button type="button" class="setrow" id="in" style="width:100%;border:0;background:none;text-align:left;cursor:pointer;font:inherit">${ic('download')}<div class="grow"><b>Add Freelo to your phone</b><small>Opens like an app from your Home Screen</small></div>${ic('next')}</button>` : ''}
    <button type="button" class="setrow" id="bl" style="width:100%;border:0;background:none;text-align:left;cursor:pointer;font:inherit">${ic('block')}<div class="grow"><b>Blocked people</b><small>See or unblock</small></div>${ic('next')}</button>
-   ${p.is_admin ? `<a class="setrow" href="#/admin">${ic('flag')}<div class="grow"><b>Admin: reports</b></div>${ic('next')}</a>` : ''}
+   ${p.is_admin ? `<a class="setrow" href="#/admin">${ic('shield')}<div class="grow"><b>Admin dashboard</b><small>Posts, needs, people and reports</small></div>${+badgeData.reports ? `<span class="count">${+badgeData.reports}</span>` : ''}${ic('next')}</a>` : ''}
   </div>
   <div class="settings">
    <a class="setrow" href="#/why">${ic('book')}<div class="grow"><b>Why we give</b></div>${ic('next')}</a>
@@ -851,16 +1019,148 @@ async function prof() {
  };
 }
 
-/* ---------- admin ---------- */
+/* ---------- admin: every call is checked again on the server ---------- */
+const ad = { tab: 'home', kind: 'item', filter: 'all', q: '', off: 0, pf: 'all', pq: '', poff: 0, done: false };
+const WHY = ['Asking for money', 'Banned item', 'Scam or fake', 'Rude or unsafe', 'Wrong or unclear photo', 'Duplicate post'];
+function askWhy(title, text, okText, danger = false, needText = false) {
+ return new Promise(res => {
+  sheet(`<h2>${esc(title)}</h2><p class="sub">${esc(text)}</p><form id="wy">${needText ? '' : `<div class="seg" id="wc">${WHY.map(w => `<button type="button" aria-pressed="false">${w}</button>`).join('')}</div>`}
+   <textarea id="wt" rows="3" maxlength="200" placeholder="${needText ? 'Write your message' : 'Reason (the person will see it)'}" style="margin-top:12px"${needText ? ' required' : ''}></textarea>
+   <div class="actions"><button class="btn ${danger ? 'danger' : ''}">${esc(okText)}</button><button class="btn line" type="button" id="wx">Cancel</button></div></form>`);
+  let done = false; const end = v => { if (done) return; done = true; dlg.close(); res(v); };
+  $$('#wc button', dlg).forEach(b => b.onclick = () => { $('#wt').value = b.textContent; $$('#wc button', dlg).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $('#wy').onsubmit = e => { e.preventDefault(); end($('#wt').value.trim()); };
+  $('#wx').onclick = () => end(null);
+  const form = $('#wy'), onClose = () => { if (dlg.open && form.isConnected) return; dlg.removeEventListener('close', onClose); if (!done) { done = true; res(null); } };
+  dlg.addEventListener('close', onClose);
+ });
+}
+const ACT = {
+ item_hide: ['Hide this post?', 'Nobody will see it, but it is not deleted. You can show it again.', 'Hide post'],
+ item_delete: ['Delete this post?', 'It is removed for everyone, with its chats. This can not be undone.', 'Delete post', true],
+ need_hide: ['Hide this need?', 'Nobody will see it. You can show it again.', 'Hide need'],
+ need_delete: ['Delete this need?', 'This can not be undone.', 'Delete need', true],
+ user_block: ['Block this person?', 'All their posts are hidden, and they can not post, ask or chat.', 'Block person', true],
+ user_warn: ['Send a message', 'The person sees it as a message from the Freelo team.', 'Send', false, true]
+};
+const DONE = { item_hide: 'Post hidden', item_show: 'Post is showing again', item_delete: 'Post deleted', need_hide: 'Need hidden', need_show: 'Need is showing again', need_delete: 'Need deleted', user_block: 'Person blocked', user_unblock: 'Person unblocked', user_warn: 'Message sent', report_done: 'Report closed' };
+async function adminAct(act, target, after, rep = null) {
+ let why = null;
+ if (ACT[act]) { why = await askWhy(...ACT[act]); if (why === null) return; }
+ try {
+  const r = await run(db.rpc('admin_act', { act, target: String(target), reason: why || null, report: rep }));
+  if (act === 'item_delete' && r?.photos?.length) db.storage.from('photos').remove(r.photos).then(() => {});
+  toast(DONE[act] || 'Done'); badges(); after(act);
+ } catch {}
+}
+function adminBar(kind, x) {
+ return `<div class="adminbar"><b>${ic('shield')}Admin</b><div class="acts">${x.hidden ? `<button type="button" class="btn sm soft" data-ab="${kind}_show" data-x="${+x.id}">Show again</button>` : `<button type="button" class="btn sm line" data-ab="${kind}_hide" data-x="${+x.id}">Hide</button>`}<button type="button" class="btn sm danger" data-ab="${kind}_delete" data-x="${+x.id}">Delete</button></div></div>`;
+}
+function wireAdminBar(again) { $$('[data-ab]').forEach(b => b.onclick = () => adminAct(b.dataset.ab, b.dataset.x, act => act.endsWith('_delete') ? (location.hash = act.startsWith('need') ? '#/needs' : '#/') : again())); }
+const wireActs = (el, again) => $$('[data-do]', el).forEach(b => b.onclick = () => adminAct(b.dataset.do, b.dataset.x, again, b.dataset.r ? +b.dataset.r : null));
+
 async function admin() {
  if (!profile?.is_admin) return view(emptyState('Admins only', 'This page is for the Freelo team.'));
- const reps = await run(db.from('reports').select('*, items(id,title,owner,photos,category)').eq('resolved', false).order('created_at', { ascending: false }));
- view(`<h1 class="t-page">Reports</h1>` + (reps.map(r => { const src = photoUrl(r.items?.photos?.[0]); return `<div class="row">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${ic('flag')}</span>`}
-  <div class="grow">${r.items ? `<a class="title" href="#/item/${+r.items.id}">${esc(r.items.title)}</a>` : '<b>Deleted item</b>'}<div class="small">${esc(r.reason)}, ${ago(r.created_at)}</div>
-  <div class="acts">${r.items ? `<button type="button" class="btn sm danger" data-rm="${+r.items.id}">Delete post</button><button type="button" class="btn sm danger" data-block="${esc(r.items.owner)}">Block owner</button>` : ''}<button type="button" class="btn sm line" data-ok="${+r.id}">Resolved</button></div></div></div>`; }).join('') || emptyState('No open reports', 'All clear.')));
- $$('[data-rm]').forEach(b => b.onclick = async () => { if (await confirmBox('Delete this post?', 'It will be removed for everyone.', 'Delete', true)) { await run(db.from('items').delete().eq('id', +b.dataset.rm)); admin(); } });
- $$('[data-block]').forEach(b => b.onclick = async () => { if (await confirmBox('Block this user?', 'Their posts will be hidden and they can not post, ask or chat.', 'Block', true)) { await run(db.from('profiles').update({ blocked: true }).eq('id', b.dataset.block)); toast('User blocked'); } });
- $$('[data-ok]').forEach(b => b.onclick = async () => { await run(db.from('reports').update({ resolved: true }).eq('id', +b.dataset.ok)); admin(); });
+ const T = [['home', 'Overview'], ['reports', 'Reports'], ['posts', 'Posts'], ['people', 'People'], ['log', 'History']];
+ view(`<h1 class="t-page">Admin dashboard</h1><div class="tabsw scroll" role="group" aria-label="Admin sections">${T.map(([k, n]) => `<button type="button" data-at="${k}" aria-pressed="${ad.tab === k}">${n}${k === 'reports' && +badgeData.reports ? ` <span class="count">${+badgeData.reports}</span>` : ''}</button>`).join('')}</div><div id="ab"><div class="skel" style="aspect-ratio:4/1"></div></div>`, { keepScroll: admin.keep });
+ admin.keep = false;
+ $$('[data-at]').forEach(b => b.onclick = () => { ad.tab = b.dataset.at; admin.keep = true; admin(); });
+ const el = $('#ab');
+ try { await ({ home: adHome, reports: adReports, posts: adPosts, people: adPeople, log: adLog }[ad.tab])(el); }
+ catch { if (el.isConnected) el.innerHTML = '<p class="sub">Could not load this section. Check your internet and open it again.</p>'; }
+}
+const reAdmin = () => { admin.keep = true; admin(); };
+async function adHome(el) {
+ const o = await run(db.rpc('admin_overview')); if (!el.isConnected) return;
+ const jump = (label, n, to, warn) => `<button type="button" class="stat${warn && n ? ' warn' : ''}" data-j="${to}"><b>${+n}</b><span>${label}</span></button>`;
+ const top = Math.max(1, ...o.days.map(d => Math.max(+d.users, +d.posts)));
+ el.innerHTML = `<div class="stats">
+   ${jump('Open reports', o.reports, 'reports', true)}${jump('Posts to check', o.check, 'posts:item:check', true)}
+   ${jump('People', o.users, 'people:all')}${jump('Items available', o.available, 'posts:item:live')}
+   ${jump('Open needs', o.needs, 'posts:need:live')}${jump('Items given', o.given, 'posts:item:done')}
+   ${jump('Reserved now', o.reserved, 'posts:item:busy')}${jump('Blocked people', o.blocked, 'people:blocked')}</div>
+  <p class="sub">Last 7 days: ${plural(+o.users7, 'new person', 'new people')}, ${plural(+o.items7, 'new item', 'new items')}. In total: ${plural(+o.requests, 'request', 'requests')}, ${plural(+o.messages, 'chat message', 'chat messages')}, ${plural(+o.thanks, 'thank you', 'thank yous')}, ${plural(+o.met, 'need met', 'needs met')}.</p>
+  <div class="settings pad"><h2 class="t-sec">Last 14 days</h2><div class="bars" role="img" aria-label="New people and new posts per day, last 14 days">${o.days.map(d => `<div class="bar" title="${esc(d.d)}: ${+d.users} new people, ${+d.posts} new posts"><i class="u" style="height:${+d.users / top * 100}%"></i><i class="p" style="height:${+d.posts / top * 100}%"></i></div>`).join('')}</div>
+   <div class="small barfoot"><span>${esc(o.days[0].d)}</span><span class="key"><i class="u"></i>New people <i class="p"></i>New posts and needs</span><span>Today</span></div><p class="small" style="margin:6px 0 0">Highest day: ${top}</p></div>
+  ${o.cities.length ? `<div class="settings pad"><h2 class="t-sec">Busiest cities</h2>${o.cities.map(c => `<div class="cityrow"><span>${esc(c.city)}</span><b>${+c.n}</b></div>`).join('')}</div>` : ''}
+  <form class="settings pad" id="an"><h2 class="t-sec">Announcement for everyone</h2><p class="sub">Shows on the home page. ${o.site ? 'One is showing now until ' + esc(new Date(o.site.until).toLocaleDateString()) + '.' : 'Nothing is showing now.'}</p>
+   <textarea id="ant" rows="2" maxlength="200" placeholder="For example: Winter drive this week. Please give one warm jacket." aria-label="Announcement">${esc(o.site?.body || '')}</textarea>
+   <label class="f" for="and">Show for</label><select id="and"><option value="1">1 day</option><option value="3" selected>3 days</option><option value="7">7 days</option><option value="30">30 days</option></select>
+   <div class="actions"><button class="btn">Show it</button>${o.site ? '<button class="btn line" type="button" id="anx">Remove it</button>' : ''}</div></form>`;
+ $$('[data-j]', el).forEach(b => b.onclick = () => { const [t, a, c] = b.dataset.j.split(':'); ad.tab = t; if (t === 'posts') { ad.kind = a; ad.filter = c; ad.q = ''; } if (t === 'people') { ad.pf = a; ad.pq = ''; } if (t === 'reports') ad.done = false; admin(); });
+ const say = async body => { try { await run(db.rpc('admin_act', { act: 'announce', target: $('#and').value, reason: body })); toast(body ? 'Everyone can see it now' : 'Announcement removed'); reAdmin(); } catch {} };
+ $('#an').onsubmit = e => { e.preventDefault(); const v = $('#ant').value.trim(); if (!v) return toast('Write the announcement first'); say(v); };
+ $('#anx')?.addEventListener('click', () => say(null));
+}
+async function adReports(el) {
+ const list = await run(db.rpc('admin_reports', { done: ad.done })); if (!el.isConnected) return;
+ el.innerHTML = `<div class="chips"><button type="button" data-d="" aria-pressed="${!ad.done}">Open</button><button type="button" data-d="1" aria-pressed="${ad.done}">Closed</button></div>` + (list.map(r => {
+  const kind = r.need_id ? 'need' : r.item_id ? 'item' : '', src = photoUrl(r.photo);
+  return `<div class="row giverow"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${ic(r.request_id ? 'chat' : 'flag')}</span>`}<div class="grow">
+    ${kind ? `<a class="title" href="#/${kind}/${+(r.need_id || r.item_id)}">${esc(r.subject || 'Post')}</a>` : `<b>${esc(r.subject || 'Deleted post')}</b>`}
+    <div class="msg">${esc(r.reason)}</div>
+    <div class="small">About ${r.name ? `<b>${esc(r.name)}</b> (${esc(r.email)}), reported ${plural(+r.total, 'time', 'times')} in total${r.blocked ? ', blocked' : ''}` : 'a deleted account'}</div>
+    <div class="small">Sent by ${esc(r.by_name || 'a deleted account')}${r.by_email ? ` (${esc(r.by_email)})` : ''}, ${ago(r.created_at)}. ${r.by_total ? plural(+r.by_total, 'report', 'reports') + ' from them so far.' : ''}</div>
+    ${r.outcome ? `<div class="small"><b>Result:</b> ${esc(r.outcome)}</div>` : ''}</div></div>
+   <div class="acts">${r.request_id ? `<button type="button" class="btn sm soft" data-chat="${+r.id}">Read chat</button>` : ''}
+    ${!r.resolved && kind && !r.request_id ? `${r.hidden ? `<button type="button" class="btn sm line" data-do="${kind}_show" data-x="${+(r.need_id || r.item_id)}" data-r="${+r.id}">Post is fine, show again</button>` : `<button type="button" class="btn sm line" data-do="${kind}_hide" data-x="${+(r.need_id || r.item_id)}" data-r="${+r.id}">Hide post</button>`}<button type="button" class="btn sm danger" data-do="${kind}_delete" data-x="${+(r.need_id || r.item_id)}" data-r="${+r.id}">Delete post</button>` : ''}
+    ${!r.resolved && r.uid ? `<button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(r.uid)}" data-r="${+r.id}">Warn</button>${r.blocked || r.is_admin ? '' : `<button type="button" class="btn sm danger" data-do="user_block" data-x="${esc(r.uid)}" data-r="${+r.id}">Block person</button>`}` : ''}
+    ${r.resolved ? '' : `<button type="button" class="linkbtn" data-do="report_done" data-x="${+r.id}">No action needed</button>`}</div></div>`;
+ }).join('') || emptyState(ad.done ? 'No closed reports yet' : 'No open reports', ad.done ? 'Reports you finish appear here.' : 'All clear.'));
+ $$('[data-d]', el).forEach(b => b.onclick = () => { ad.done = !!b.dataset.d; reAdmin(); });
+ $$('[data-chat]', el).forEach(b => b.onclick = async () => {
+  const m = await run(db.rpc('admin_chat', { report: +b.dataset.chat }));
+  modal(`<h2>Reported chat</h2><p class="sub">Opening this is saved in History. Use it only to check the report.</p><div class="achat">${m.map(x => `<div class="${x.reported ? 'rep' : ''}"><b>${esc(x.name)}${x.reported ? ' (reported)' : ''}</b> <span class="small">${new Date(x.created_at).toLocaleString()}</span><br>${esc(x.body)}</div>`).join('') || '<p class="sub">No messages in this chat.</p>'}</div><div class="actions"><button class="btn wide" data-act="close" type="button">Close</button></div>`);
+ });
+ wireActs(el, reAdmin);
+}
+async function adPosts(el, more = false) {
+ if (!more) ad.off = 0;
+ const list = await run(db.rpc('admin_posts', { kind: ad.kind, q: ad.q, filter: ad.filter, off: ad.off })); if (!el.isConnected) return;
+ const F = [['all', 'All'], ['live', 'Showing'], ['check', 'To check'], ['reported', 'Reported'], ['hidden', 'Hidden'], ['busy', 'Reserved'], ['done', 'Finished']], k = ad.kind;
+ const rows = list.map(i => { const src = photoUrl(i.photo); return `<div class="row giverow"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${ic(i.category)}</span>`}<div class="grow"><a class="title" href="#/${k}/${+i.id}">${esc(i.title)}</a>
+   ${i.body ? `<p class="snip">${esc(i.body)}</p>` : ''}
+   <div class="pills"><span class="pill ${i.hidden ? 'no' : ['given', 'met', 'closed'].includes(i.status) ? 'done' : ''}">${i.hidden ? 'hidden' : i.expired && ['available', 'open'].includes(i.status) ? 'expired' : esc(i.status)}</span>${i.flag ? '<span class="pill wait">Mentions money or a phone number</span>' : ''}${+i.reports ? `<span class="pill no">${plural(+i.reports, 'report', 'reports')}</span>` : ''}${i.blocked ? '<span class="pill no">person blocked</span>' : ''}</div>
+   <div class="small">${esc(i.area)}, ${esc(i.city)}, ${ago(i.created_at)}${k === 'item' ? ', ' + plural(+i.asks, 'request', 'requests') : ''}</div><div class="small">By ${esc(i.name)} (${esc(i.email)})</div></div></div>
+   <div class="acts">${i.hidden ? `<button type="button" class="btn sm soft" data-do="${k}_show" data-x="${+i.id}">Show again</button>` : `<button type="button" class="btn sm line" data-do="${k}_hide" data-x="${+i.id}">Hide</button>`}<button type="button" class="btn sm danger" data-do="${k}_delete" data-x="${+i.id}">Delete</button><button type="button" class="linkbtn" data-who="${esc(i.email)}">See this person</button></div></div>`; }).join('');
+ if (more) $('#pl').insertAdjacentHTML('beforeend', rows);
+ else {
+  el.innerHTML = `<div class="chips"><button type="button" data-k="item" aria-pressed="${k === 'item'}">Items</button><button type="button" data-k="need" aria-pressed="${k === 'need'}">Needs</button></div>
+   <form class="search" id="as">${ic('search')}<input id="aq" type="search" maxlength="60" placeholder="Title, name, email or city" value="${esc(ad.q)}" aria-label="Search posts"><button class="btn sm">Search</button></form>
+   <div class="chips">${F.map(([v, n]) => `<button type="button" data-f="${v}" aria-pressed="${ad.filter === v}">${n}</button>`).join('')}</div><div id="pl">${rows || emptyState('Nothing here', 'Try another filter or search.')}</div><div class="more" id="pm"></div>`;
+  $$('[data-k]', el).forEach(b => b.onclick = () => { ad.kind = b.dataset.k; adPosts(el); });
+  $$('[data-f]', el).forEach(b => b.onclick = () => { ad.filter = b.dataset.f; adPosts(el); });
+  $('#as').onsubmit = e => { e.preventDefault(); ad.q = $('#aq').value.trim(); adPosts(el); };
+ }
+ $('#pm').innerHTML = list.length === 30 ? '<button type="button" class="btn line" id="pmb">Show more</button>' : '';
+ $('#pmb')?.addEventListener('click', () => { ad.off += 30; adPosts(el, true); });
+ $$('[data-who]', el).forEach(b => b.onclick = () => { ad.tab = 'people'; ad.pf = 'all'; ad.pq = b.dataset.who; admin(); });
+ wireActs(el, () => adPosts(el));
+}
+async function adPeople(el, more = false) {
+ if (!more) ad.poff = 0;
+ const list = await run(db.rpc('admin_people', { q: ad.pq, filter: ad.pf, off: ad.poff })); if (!el.isConnected) return;
+ const F = [['all', 'All'], ['givers', 'Givers'], ['reported', 'Reported'], ['blocked', 'Blocked']];
+ const rows = list.map(p => `<div class="row giverow"><div class="rhead"><span class="avatar" style="cursor:default">${initial(p.name)}</span><div class="grow"><b>${esc(p.name)}</b><div class="small cut">${esc(p.email)}</div>
+   <div class="pills">${p.is_admin ? '<span class="pill">Admin</span>' : ''}${p.blocked ? '<span class="pill no">Blocked</span>' : ''}${+p.reports ? `<span class="pill no">Reported ${plural(+p.reports, 'time', 'times')}</span>` : ''}${+p.warned ? `<span class="pill wait">${plural(+p.warned, 'team message', 'team messages')}</span>` : ''}</div>
+   <div class="small">${p.city ? esc(p.city) + ', ' : ''}joined ${ago(p.created_at)}${p.last_sign_in_at ? ', last sign-in ' + ago(p.last_sign_in_at) : ''}</div>
+   <div class="small">${plural(+p.items, 'item posted', 'items posted')}, ${+p.given} given, ${+p.received} received, ${plural(+p.needs, 'need', 'needs')}</div></div></div>
+   ${p.is_admin ? '' : `<div class="acts"><button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(p.id)}">Message</button>${p.blocked ? `<button type="button" class="btn sm soft" data-do="user_unblock" data-x="${esc(p.id)}">Unblock</button>` : `<button type="button" class="btn sm danger" data-do="user_block" data-x="${esc(p.id)}">Block</button>`}<button type="button" class="linkbtn" data-posts="${esc(p.email)}">See posts</button></div>`}</div>`).join('');
+ if (more) $('#pl').insertAdjacentHTML('beforeend', rows);
+ else {
+  el.innerHTML = `<form class="search" id="as">${ic('search')}<input id="aq" type="search" maxlength="60" placeholder="Name, email or city" value="${esc(ad.pq)}" aria-label="Search people"><button class="btn sm">Search</button></form>
+   <div class="chips">${F.map(([v, n]) => `<button type="button" data-f="${v}" aria-pressed="${ad.pf === v}">${n}</button>`).join('')}</div><div id="pl">${rows || emptyState('Nobody here', 'Try another filter or search.')}</div><div class="more" id="pm"></div>`;
+  $$('[data-f]', el).forEach(b => b.onclick = () => { ad.pf = b.dataset.f; adPeople(el); });
+  $('#as').onsubmit = e => { e.preventDefault(); ad.pq = $('#aq').value.trim(); adPeople(el); };
+ }
+ $('#pm').innerHTML = list.length === 30 ? '<button type="button" class="btn line" id="pmb">Show more</button>' : '';
+ $('#pmb')?.addEventListener('click', () => { ad.poff += 30; adPeople(el, true); });
+ $$('[data-posts]', el).forEach(b => b.onclick = () => { ad.tab = 'posts'; ad.kind = 'item'; ad.filter = 'all'; ad.q = b.dataset.posts; admin(); });
+ wireActs(el, () => adPeople(el));
+}
+async function adLog(el) {
+ const list = await run(db.rpc('admin_log_list')); if (!el.isConnected) return;
+ el.innerHTML = '<p class="sub">Everything admins do is saved here.</p>' + (list.length ? `<div class="settings">${list.map(l => `<div class="setrow"><div class="grow"><b>${esc(l.action)}</b>${l.target ? ': ' + esc(l.target) : ''}${l.detail ? `<small>${esc(l.detail)}</small>` : ''}<small>${esc(l.name || '')}, ${ago(l.at)}</small></div></div>`).join('')}</div>` : emptyState('No actions yet', 'When you hide, delete, warn or block, it shows here.'));
 }
 
 /* ---------- static pages ---------- */
@@ -873,11 +1173,11 @@ function why() {
 }
 function rules() {
  view(`<article class="prose"><h1 class="t-page">Rules and safety</h1>
- <h2>How Freelo works</h2><ul><li>Everything on Freelo is free. Posts asking for money are removed.</li><li>People ask for an item. The giver chooses one person, and a chat opens between them.</li><li>Nobody has to explain why they need something.</li><li>Each person can receive up to 5 items a month, so things reach more people.</li><li>Posts are hidden after 30 days unless the giver shows them again.</li></ul>
+ <h2>How Freelo works</h2><ul><li>Everything on Freelo is free. Posts asking for money are removed, also in the Needs tab.</li><li>People ask for an item. The giver chooses one person, and a chat opens between them.</li><li>If you can't find what you need, ask for it in the Needs tab. Someone who has it can offer it to you, and a chat opens.</li><li>Nobody has to explain why they need something.</li><li>Each person can receive up to 5 items a month, so things reach more people.</li><li>Posts are hidden after 30 days unless the giver shows them again.</li></ul>
  <h2>Not allowed</h2><p>Medicines, drugs, tobacco, alcohol, weapons and fireworks, ID cards, SIMs and bank cards, stolen, fake or pirated items, wild animals, and anything illegal in Pakistan.</p>
  <h2>For givers</h2><ul><li>Be honest about defects. Never give anything unsafe.</li><li>Don't share your home address in the post. Agree on a public place in the chat.</li><li>Give with respect. Don't photograph people or post about them. The Quran teaches us not to ruin charity by reminding people of it or hurting them (Al-Baqarah 2:264).</li></ul>
  <h2>For receivers</h2><ul><li>Items are given as they are, with no guarantee from Freelo or the giver. Check every item yourself, especially electronics, appliances, baby items and food.</li><li>Only ask for what you really need, and come on time.</li><li>Cancel your request if you no longer need it, so someone else can get it.</li></ul>
- <h2>Staying safe</h2><ul><li>Meet in a public place in daylight and bring someone with you.</li><li>Never send money, even for "delivery". Report anyone who asks.</li><li>Your photo is hidden unless you turn it on. You can block anyone from the chat.</li><li>Only share a meeting point when you are at a public place, never your home.</li></ul>
+ <h2>Staying safe</h2><ul><li>You can report any post or person. The Freelo team checks every report, and can read a chat only when someone in it reports it.</li><li>Meet in a public place in daylight and bring someone with you.</li><li>Never send money, even for "delivery". Report anyone who asks.</li><li>Your photo is hidden unless you turn it on. You can block anyone from the chat.</li><li>Only share a meeting point when you are at a public place, never your home.</li></ul>
  <p>Read our <a href="/privacy.html">privacy policy</a>.</p>
  <p><a class="btn" href="#/">Start browsing</a></p></article>`);
 }
@@ -886,11 +1186,11 @@ function rules() {
 function route() { const h = (location.hash.split('#')[1] || '').split('?')[0]; const [, name = '', id = ''] = h.split('/'); return { name: name || 'browse', id: id.replace(/\D/g, '') }; }
 function go() {
  const { name, id } = route();
- const nav = name === 'item' || name === 'edit' ? '' : name;
+ const nav = name === 'item' || name === 'edit' ? '' : name === 'need' || name === 'ask' ? 'needs' : name;
  $$('[data-nav]').forEach(a => { a.classList.toggle('on', a.dataset.nav === nav); if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
  document.body.classList.toggle('in-chat', name === 'chat');
  if (dlg.open) dlg.close();
- const pages = { browse, item: () => item(+id), give, edit: () => edit(+id), mine, chats, chat: () => chat(+id), profile: prof, admin, rules, why };
+ const pages = { browse, item: () => item(+id), give: () => give(+id), needs, need: () => need(+id), ask: () => ask(+id), edit: () => edit(+id), mine, chats, chat: () => chat(+id), profile: prof, admin, rules, why };
  (pages[name] || browse)();
  app.focus({ preventScroll: true });
 }
