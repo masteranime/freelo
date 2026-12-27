@@ -94,14 +94,14 @@ const P = {
  Other: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>'
 };
 Object.setPrototypeOf(P, null); Object.setPrototypeOf(AREAS, null);
-const ic = (n, label) => `<svg class="i" viewBox="0 0 24 24" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${P[n] || P.Other}</svg>`;
+const ic = (n, label) => `<svg class="i${['back', 'next', 'send', 'logout'].includes(n) ? ' flip' : ''}" viewBox="0 0 24 24" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${P[n] || P.Other}</svg>`;
 
 /* ---------- helpers ---------- */
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const app = $('#app'), dlg = $('#dlg');
 const esc = s => String(s ?? '').replace(/[&<>"'`]/g, c => '&#' + c.charCodeAt(0) + ';');
-const opts = (a, sel) => a.map(x => `<option${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
+const opts = (a, sel) => a.map(x => `<option value="${esc(x)}"${x === sel ? ' selected' : ''}>${esc(x)}</option>`).join('');
 const PHOTO_RE = /^[0-9a-f-]{36}\/[0-9]{10,16}-[a-z0-9]{1,8}\.jpg$/;
 const CHAT_RE = /^[0-9]{1,12}\/[0-9a-f-]{36}\/[0-9]{10,16}-[a-z0-9]{1,8}\.jpg$/;
 const photoUrl = p => PHOTO_RE.test(p || '') ? db.storage.from('photos').getPublicUrl(p).data.publicUrl : '';
@@ -364,7 +364,7 @@ $('#cityBtn').onclick = () => {
  sheet(`<h2>Choose your city</h2><p class="sub">You will see free items from this city.</p><input id="cs" type="search" placeholder="Search cities" aria-label="Search cities" maxlength="30" style="margin-top:6px">
   <div class="citylist" id="cl">${CITIES.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === city}">${esc(c)}</button>`).join('')}</div><p class="sub" id="cno" role="status" hidden>We could not find that name. Try another spelling, or choose the nearest city.</p>`);
  $$('[data-c]', dlg).forEach(b => b.onclick = () => { dlg.close(); setCity(b.dataset.c); });
- $('#cs').oninput = e => { const v = cityKey(e.target.value); let n = 0; $$('[data-c]', dlg).forEach(b => { const c = b.dataset.c; b.hidden = !!v && !cityKey(c).includes(v) && !(CITY_AKA[c] || '').split(' ').concat(CITY_AKA[c] || '').some(a => cityKey(a).startsWith(v)); if (!b.hidden) n++; }); $('#cno').hidden = n > 0; };
+ $('#cs').oninput = e => { const raw = e.target.value.trim(), v = cityKey(raw); let n = 0; $$('[data-c]', dlg).forEach(b => { const c = b.dataset.c; b.hidden = !!raw && !b.textContent.includes(raw) && !(v && (cityKey(c).includes(v) || (CITY_AKA[c] || '').split(' ').concat(CITY_AKA[c] || '').some(a => cityKey(a).startsWith(v)))); if (!b.hidden) n++; }); $('#cno').hidden = n > 0; };
 };
 
 /* ---------- onboarding (first visit only) ---------- */
@@ -377,7 +377,7 @@ function onboarding() {
   [SAFE_SCENE(), 'Safe and respectful', 'Meet in a public place, never send money, and check items yourself. Nobody has to explain why they need something.']
  ];
  const o = document.createElement('div'); o.className = 'onb'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Welcome to Freelo');
- o.innerHTML = `<button class="skip-onb" type="button">Skip</button><div class="pages">${pages.map((p, n) => `<section class="pg"${n ? ' aria-hidden="true"' : ''}>${p[0]}<h2>${p[1]}</h2><p>${p[2]}</p></section>`).join('')}</div>
+ o.innerHTML = `<button class="lang-onb" data-lang type="button"><span class="l-ur" lang="ur">اردو</span><span class="l-en" lang="en">English</span></button><button class="skip-onb" type="button">Skip</button><div class="pages">${pages.map((p, n) => `<section class="pg"${n ? ' aria-hidden="true"' : ''}>${p[0]}<h2>${p[1]}</h2><p>${p[2]}</p></section>`).join('')}</div>
   <div class="bottom"><div class="odots">${pages.map((_, n) => `<i${n ? '' : ' class="on"'}></i>`).join('')}</div><button class="btn" id="onx" type="button">Next</button></div>`;
  document.body.append(o); document.body.style.overflow = 'hidden';
  let i = 0;
@@ -557,18 +557,19 @@ async function item(id) {
  wireAdminBar(() => item(id));
 }
 async function shareIt(title, text, url) {
+ text = window.freeloUrdu?.say(text) || text;
  if (navigator.share) { try { await navigator.share({ title: 'Freelo', text, url }); } catch {} return; }
  sheet(`<h2>${title}</h2><div class="menu"><a href="${esc('https://wa.me/?text=' + encodeURIComponent(text + ': ' + url))}" target="_blank" rel="noopener noreferrer">${ic('chat')}Share on WhatsApp</a><button type="button" id="cp">${ic('share')}Copy link</button></div>`);
  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(url); toast('Link copied'); } catch { toast(url); } dlg.close(); };
 }
 function report(target, what) {
  if (!needLogin('Sign in to report')) return;
- sheet(`<h2>Report this ${what}</h2><form id="pf"><div class="seg" id="why">${['Asking for money', 'Banned item', 'Scam or fake', 'Rude or unsafe', 'Other'].map(r => `<button type="button" aria-pressed="false">${r}</button>`).join('')}</div>
+ sheet(`<h2>Report this ${what}</h2><form id="pf"><div class="seg" id="why">${['Asking for money', 'Banned item', 'Scam or fake', 'Rude or unsafe', 'Other'].map(r => `<button type="button" data-k="${r}" aria-pressed="false">${r}</button>`).join('')}</div>
   <textarea id="more" rows="2" maxlength="200" placeholder="Anything else (optional)" style="margin-top:12px"></textarea>
   ${target.request_id ? '<p class="small" style="margin-top:10px">To check your report, the Freelo team will be able to read this chat.</p>' : ''}
   <div class="actions"><button class="btn wide">Send report</button></div></form>`);
  let why = '';
- $$('#why button', dlg).forEach(b => b.onclick = () => { why = b.textContent; $$('#why button', dlg).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+ $$('#why button', dlg).forEach(b => b.onclick = () => { why = b.dataset.k; $$('#why button', dlg).forEach(x => x.setAttribute('aria-pressed', x === b)); });
  $('#pf').onsubmit = async e => { e.preventDefault(); if (!why) return toast('Pick a reason'); try { await run(db.from('reports').insert({ ...target, reason: (why + '. ' + $('#more').value.trim()).trim().slice(0, 300) })); dlg.close(); toast('Report sent. Thank you for keeping Freelo safe.'); } catch {} };
 }
 async function askAlerts() {
@@ -635,10 +636,10 @@ function giveForm(old, need = null) {
     <div class="chips" id="dc">${['What is good', 'Any problem', 'Age and size', 'Pickup time'].map(x => `<button type="button">${ic('plus')}${x}</button>`).join('')}<span class="small" id="dn">${f.desc.length}/800</span></div>
     <p class="small" style="margin:6px 0 0">Do not write your home address or phone number.</p>
     <label class="f">Category</label><div class="catgrid" id="cg">${CATS.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${f.cat === c}">${ic(c)}${esc(c)}</button>`).join('')}</div>
-    <label class="f">Condition</label><div class="seg" id="cond">${CONDS.map(x => `<button type="button" aria-pressed="${x === f.cond}">${x}</button>`).join('')}</div>
+    <label class="f">Condition</label><div class="seg" id="cond">${CONDS.map(x => `<button type="button" data-k="${x}" aria-pressed="${x === f.cond}">${x}</button>`).join('')}</div>
     <div class="note"><b>Not allowed:</b> medicines, drugs, tobacco, alcohol, weapons, fireworks, ID cards, SIMs, bank cards, stolen or fake items, wild animals. Posts asking for money are removed.</div>`;
    $$('#cg button').forEach(b => b.onclick = () => { f.cat = b.dataset.c; $$('#cg button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
-   $$('#cond button').forEach(b => b.onclick = () => { f.cond = b.textContent; $$('#cond button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+   $$('#cond button').forEach(b => b.onclick = () => { f.cond = b.dataset.k; $$('#cond button').forEach(x => x.setAttribute('aria-pressed', x === b)); });
    $('#t').oninput = e => f.title = e.target.value; $('#d').oninput = e => { f.desc = e.target.value; $('#dn').textContent = f.desc.length + '/800'; };
    $$('#dc button').forEach(b => b.onclick = () => { const d = $('#d'), v = d.value.trimEnd(); d.value = ((v ? v + '\n' : '') + b.textContent + ': ').slice(0, 800); d.dispatchEvent(new Event('input')); d.focus(); d.setSelectionRange(d.value.length, d.value.length); });
   }
@@ -1047,11 +1048,11 @@ const ad = { tab: 'home', kind: 'item', filter: 'all', q: '', off: 0, pf: 'all',
 const WHY = ['Asking for money', 'Banned item', 'Scam or fake', 'Rude or unsafe', 'Wrong or unclear photo', 'Duplicate post'];
 function askWhy(title, text, okText, danger = false, needText = false) {
  return new Promise(res => {
-  sheet(`<h2>${esc(title)}</h2><p class="sub">${esc(text)}</p><form id="wy">${needText ? '' : `<div class="seg" id="wc">${WHY.map(w => `<button type="button" aria-pressed="false">${w}</button>`).join('')}</div>`}
+  sheet(`<h2>${esc(title)}</h2><p class="sub">${esc(text)}</p><form id="wy">${needText ? '' : `<div class="seg" id="wc">${WHY.map(w => `<button type="button" data-k="${w}" aria-pressed="false">${w}</button>`).join('')}</div>`}
    <textarea id="wt" rows="3" maxlength="200" placeholder="${needText ? 'Write your message' : 'Reason (the person will see it)'}" style="margin-top:12px"${needText ? ' required' : ''}></textarea>
    <div class="actions"><button class="btn ${danger ? 'danger' : ''}">${esc(okText)}</button><button class="btn line" type="button" id="wx">Cancel</button></div></form>`);
   let done = false; const end = v => { if (done) return; done = true; dlg.close(); res(v); };
-  $$('#wc button', dlg).forEach(b => b.onclick = () => { $('#wt').value = b.textContent; $$('#wc button', dlg).forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  $$('#wc button', dlg).forEach(b => b.onclick = () => { $('#wt').value = b.dataset.k; $$('#wc button', dlg).forEach(x => x.setAttribute('aria-pressed', x === b)); });
   $('#wy').onsubmit = e => { e.preventDefault(); end($('#wt').value.trim()); };
   $('#wx').onclick = () => end(null);
   const form = $('#wy'), onClose = () => { if (dlg.open && form.isConnected) return; dlg.removeEventListener('close', onClose); if (!done) { done = true; res(null); } };

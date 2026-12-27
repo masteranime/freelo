@@ -14,8 +14,12 @@
       ]
     },
     {
-      "source": "/(index.html|app.js|style.css|sw.js)?",
+      "source": "/(index.html|app.js|style.css|sw.js|lang.js|ur.js|ur.css)?",
       "headers": [ { "key": "Cache-Control", "value": "no-cache" } ]
+    },
+    {
+      "source": "/fonts/(.*)",
+      "headers": [ { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" } ]
     }
   ]
 }

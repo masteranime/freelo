@@ -9,13 +9,14 @@
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Freelo">
+<script src="/lang.js?v=10"></script>
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Figtree:wght@400;600;700&family=Amiri&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=9">
+<link rel="stylesheet" href="/style.css?v=10">
 </head>
 <body>
 <a class="skip" href="#app">Skip to content</a>
@@ -30,6 +31,7 @@
   <a href="#/mine" data-nav="mine">My stuff <span class="count" data-badge="mine" hidden></span></a>
   <a href="#/give" data-nav="give" class="give-link">Give an item</a>
  </nav>
+ <button class="langbtn" data-lang type="button"><span class="l-ur" lang="ur">اردو</span><span class="l-en" lang="en">English</span></button>
  <button class="citybtn" id="cityBtn" type="button" aria-label="Change city"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span id="cityName">Islamabad</span></button>
  <button class="avatar" id="me" type="button" aria-label="Sign in"></button>
 </div></header>
@@ -52,6 +54,6 @@
 <dialog id="dlg"></dialog>
 
 <script src="/vendor/supabase.js"></script>
-<script src="/app.js?v=9"></script>
+<script src="/app.js?v=10"></script>
 </body>
 </html>
