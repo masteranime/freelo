@@ -1044,7 +1044,7 @@ async function prof() {
 }
 
 /* ---------- admin: every call is checked again on the server ---------- */
-const ad = { tab: 'home', kind: 'item', filter: 'all', q: '', off: 0, pf: 'all', pq: '', poff: 0, done: false };
+const ad = { tab: 'home', kind: 'item', filter: 'all', q: '', off: 0, pf: 'all', pq: '', poff: 0, done: false, dk: 'item', dq: '', doff: 0 };
 const WHY = ['Asking for money', 'Banned item', 'Scam or fake', 'Rude or unsafe', 'Wrong or unclear photo', 'Duplicate post'];
 function askWhy(title, text, okText, danger = false, needText = false) {
  return new Promise(res => {
@@ -1085,12 +1085,12 @@ const wireActs = (el, again) => $$('[data-do]', el).forEach(b => b.onclick = () 
 
 async function admin() {
  if (!profile?.is_admin) return view(emptyState('Admins only', 'This page is for the Freelo team.'));
- const T = [['home', 'Overview'], ['reports', 'Reports'], ['posts', 'Posts'], ['people', 'People'], ['log', 'History']];
+ const T = [['home', 'Overview'], ['reports', 'Reports'], ['posts', 'Posts'], ['deleted', 'Deleted'], ['people', 'People'], ['log', 'History']];
  view(`<h1 class="t-page">Admin dashboard</h1><div class="tabsw scroll" role="group" aria-label="Admin sections">${T.map(([k, n]) => `<button type="button" data-at="${k}" aria-pressed="${ad.tab === k}">${n}${k === 'reports' && +badgeData.reports ? ` <span class="count">${+badgeData.reports}</span>` : ''}</button>`).join('')}</div><div id="ab"><div class="skel" style="aspect-ratio:4/1"></div></div>`, { keepScroll: admin.keep });
  admin.keep = false;
  $$('[data-at]').forEach(b => b.onclick = () => { ad.tab = b.dataset.at; admin.keep = true; admin(); });
  const el = $('#ab');
- try { await ({ home: adHome, reports: adReports, posts: adPosts, people: adPeople, log: adLog }[ad.tab])(el); }
+ try { await ({ home: adHome, reports: adReports, posts: adPosts, deleted: adDeleted, people: adPeople, log: adLog }[ad.tab])(el); }
  catch { if (el.isConnected) el.innerHTML = '<p class="sub">Could not load this section. Check your internet and open it again.</p>'; }
 }
 const reAdmin = () => { admin.keep = true; admin(); };
@@ -1145,8 +1145,8 @@ async function adPosts(el, more = false) {
  const rows = list.map(i => { const src = photoUrl(i.photo); return `<div class="row giverow"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${ic(i.category)}</span>`}<div class="grow"><a class="title" href="#/${k}/${+i.id}">${esc(i.title)}</a>
    ${i.body ? `<p class="snip">${esc(i.body)}</p>` : ''}
    <div class="pills"><span class="pill ${i.hidden ? 'no' : ['given', 'met', 'closed'].includes(i.status) ? 'done' : ''}">${i.hidden ? 'hidden' : i.expired && ['available', 'open'].includes(i.status) ? 'expired' : esc(i.status)}</span>${i.flag ? '<span class="pill wait">Mentions money or a phone number</span>' : ''}${+i.reports ? `<span class="pill no">${plural(+i.reports, 'report', 'reports')}</span>` : ''}${i.blocked ? '<span class="pill no">person blocked</span>' : ''}</div>
-   <div class="small">${esc(i.area)}, ${esc(i.city)}, ${ago(i.created_at)}${k === 'item' ? ', ' + plural(+i.asks, 'request', 'requests') : ''}</div><div class="small">By ${esc(i.name)} (${esc(i.email)})</div></div></div>
-   <div class="acts">${i.hidden ? `<button type="button" class="btn sm soft" data-do="${k}_show" data-x="${+i.id}">Show again</button>` : `<button type="button" class="btn sm line" data-do="${k}_hide" data-x="${+i.id}">Hide</button>`}<button type="button" class="btn sm danger" data-do="${k}_delete" data-x="${+i.id}">Delete</button><button type="button" class="linkbtn" data-who="${esc(i.email)}">See this person</button></div></div>`; }).join('');
+   <div class="small">${esc(i.area)}, ${esc(i.city)}, ${ago(i.created_at)}</div><div class="small">By ${esc(i.name)} (${esc(i.email)})</div>${i.chosen ? `<div class="small"><b>${k === 'item' ? 'Owner chose' : 'Getting it from'}:</b> ${esc(i.chosen)}</div>` : ''}</div></div>
+   <div class="acts">${whoBtn(k, i.id, i.asks, i.title)}${i.hidden ? `<button type="button" class="btn sm soft" data-do="${k}_show" data-x="${+i.id}">Show again</button>` : `<button type="button" class="btn sm line" data-do="${k}_hide" data-x="${+i.id}">Hide</button>`}<button type="button" class="btn sm danger" data-do="${k}_delete" data-x="${+i.id}">Delete</button><button type="button" class="linkbtn" data-who="${esc(i.email)}">See this person</button></div></div>`; }).join('');
  if (more) $('#pl').insertAdjacentHTML('beforeend', rows);
  else {
   el.innerHTML = `<div class="chips"><button type="button" data-k="item" aria-pressed="${k === 'item'}">Items</button><button type="button" data-k="need" aria-pressed="${k === 'need'}">Needs</button></div>
@@ -1159,7 +1159,41 @@ async function adPosts(el, more = false) {
  $('#pm').innerHTML = list.length === 30 ? '<button type="button" class="btn line" id="pmb">Show more</button>' : '';
  $('#pmb')?.addEventListener('click', () => { ad.off += 30; adPosts(el, true); });
  $$('[data-who]', el).forEach(b => b.onclick = () => { ad.tab = 'people'; ad.pf = 'all'; ad.pq = b.dataset.who; admin(); });
- wireActs(el, () => adPosts(el));
+ wireHist(el); wireActs(el, () => adPosts(el));
+}
+/* who asked for an item, who offered for a need, and who was chosen */
+const whoBtn = (k, id, n, title) => `<button type="button" class="btn sm soft" data-hist="${k}:${+id}" data-t="${esc(title)}">${k === 'item' ? plural(+n, 'request', 'requests') : plural(+n, 'offer', 'offers')}</button>`;
+const wireHist = el => $$('[data-hist]', el).forEach(b => b.onclick = () => { const [k, id] = b.dataset.hist.split(':'); adHist(k, +id, b.dataset.t); });
+const EV = { asked: 'Asked for it', chosen: 'Chosen by the owner', offered: 'Item was offered to them', offer_yes: 'Said yes to the offer', offer_no: 'Said no to the offer', offer_back: 'Owner took the offer back', offer_ended: 'Offer ended, the need was closed', declined: 'Not chosen by the owner', closed: 'Item went to someone else', withdrew: 'Took the request back', cancel_taker: 'Cancelled after being chosen', cancel_giver: 'Owner cancelled the handover' };
+const EVN = { asked: 'Asked for this item', chosen: 'Owner chose this person', offered: 'Offered', offer_yes: 'The person said yes to', offer_no: 'The person said no to', offer_back: 'Took back the offer of', offer_ended: 'Offer ended, the need was closed:', cancel_taker: 'The person cancelled', cancel_giver: 'Cancelled giving', declined: 'Not chosen', closed: 'Item was given to someone else:' };
+const when = t => new Date(t).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true });
+async function adHist(k, id, title) {
+ let ev; try { ev = await run(db.rpc('admin_history', { kind: k, pid: id })); } catch { return; }
+ const item = k === 'item', by = new Map();
+ ev.forEach(e => { const u = item ? e.who : e.giver; if (!by.has(u)) by.set(u, { name: item ? e.name : e.giver_name, email: item ? e.email : e.giver_email, on: false, ev: [] }); const p = by.get(u); p.ev.push(e); if (['chosen', 'offer_yes'].includes(e.kind)) p.on = true; if (['cancel_taker', 'cancel_giver', 'withdrew', 'declined'].includes(e.kind)) p.on = false; });
+ const people = [...by.values()].sort((a, b) => b.on - a.on);
+ modal(`<h2>${item ? 'Who asked' : 'Who offered help'}</h2><p class="sub">${esc(title)}</p><div class="achat">${people.map(p => `<div class="${p.on ? 'pick' : ''}"><b>${esc(p.name)}</b>${p.on ? ` <span class="pill">${item ? 'Chosen' : 'Accepted'}</span>` : ''}<div class="small cut">${esc(p.email)}</div>${p.ev.map(e => `<div class="small">${item ? EV[e.kind] || esc(e.kind) : `${EVN[e.kind] || esc(e.kind)}${e.item_title && !['asked', 'chosen', 'declined'].includes(e.kind) ? ' "' + esc(e.item_title) + '"' : ''}`}: ${when(e.at)}</div>`).join('')}</div>`).join('') || `<p class="sub">${item ? 'Nobody has asked for this yet.' : 'Nobody has offered help yet.'}</p>`}</div><div class="actions"><button class="btn wide" data-act="close" type="button">Close</button></div>`);
+}
+async function adDeleted(el, more = false) {
+ if (!more) ad.doff = 0;
+ const k = ad.dk, list = await run(db.rpc('admin_deleted', { kind: k, q: ad.dq, off: ad.doff })); if (!el.isConnected) return;
+ const rows = list.map(i => `<div class="row giverow"><div class="rhead"><span class="thumb">${ic(i.category)}</span><div class="grow"><b>${esc(i.title)}</b>
+   ${i.body ? `<p class="snip">${esc(i.body)}</p>` : ''}
+   <div class="pills"><span class="pill no">${i.by_team ? 'Deleted by the Freelo team' : 'Deleted by the owner'}</span><span class="pill done">was ${esc(i.status)}</span></div>
+   <div class="small">${esc(i.area)}, ${esc(i.city)}</div><div class="small">Posted: ${when(i.posted_at)}</div><div class="small">Deleted: ${when(i.deleted_at)}</div><div class="small">By ${esc(i.name)} (${esc(i.email)})</div></div></div>
+   <div class="acts">${whoBtn(k, i.post_id, i.asks, i.title)}<button type="button" class="linkbtn" data-who="${esc(i.email)}">See this person</button></div></div>`).join('');
+ if (more) $('#pl').insertAdjacentHTML('beforeend', rows);
+ else {
+  el.innerHTML = `<p class="sub">Posts deleted in the last 90 days. Photos are not kept.</p><div class="chips"><button type="button" data-k="item" aria-pressed="${k === 'item'}">Items</button><button type="button" data-k="need" aria-pressed="${k === 'need'}">Needs</button></div>
+   <form class="search" id="as">${ic('search')}<input id="aq" type="search" maxlength="60" placeholder="Title, name, email or city" value="${esc(ad.dq)}" aria-label="Search deleted posts"><button class="btn sm">Search</button></form>
+   <div id="pl">${rows || emptyState('Nothing here', 'Posts deleted from now on will show here.')}</div><div class="more" id="pm"></div>`;
+  $$('[data-k]', el).forEach(b => b.onclick = () => { ad.dk = b.dataset.k; adDeleted(el); });
+  $('#as').onsubmit = e => { e.preventDefault(); ad.dq = $('#aq').value.trim(); adDeleted(el); };
+ }
+ $('#pm').innerHTML = list.length === 30 ? '<button type="button" class="btn line" id="pmb">Show more</button>' : '';
+ $('#pmb')?.addEventListener('click', () => { ad.doff += 30; adDeleted(el, true); });
+ $$('[data-who]', el).forEach(b => b.onclick = () => { ad.tab = 'people'; ad.pf = 'all'; ad.pq = b.dataset.who; admin(); });
+ wireHist(el);
 }
 async function adPeople(el, more = false) {
  if (!more) ad.poff = 0;

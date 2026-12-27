@@ -471,3 +471,6 @@ html[lang=en] .l-en,html[lang=ur] .l-ur{display:none}
 @media(max-width:360px){.listhead .ctl{width:100%}.listhead .ctl select{flex:1;min-width:0}}
 .top .citybtn{min-width:0;flex-shrink:1}.top .logo,.top .avatar{flex:none}
 @media(max-width:360px){.top .wrap{gap:5px;padding:0 10px}.langbtn{padding:0 8px;font-size:.8rem}.top .logo svg{display:none}}
+/* v11 */
+.achat .pick{border-inline-start:4px solid var(--green)}
+#as+#pl{margin-top:12px}

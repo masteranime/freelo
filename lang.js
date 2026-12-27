@@ -1,7 +1,7 @@
 'use strict';
 /* language switch: English is the default, Urdu files are fetched only when somebody chooses Urdu */
 (() => {
- const V = '?v=10', root = document.documentElement;
+ const V = '?v=11', root = document.documentElement;
  const get = () => { try { return localStorage.getItem('freelo-lang'); } catch { return null; } };
  const set = v => { try { localStorage.setItem('freelo-lang', v); } catch {} };
  const asked = /[?&]lang=(ur|en)\b/.exec(location.search);
