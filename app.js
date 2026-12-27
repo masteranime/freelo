@@ -537,7 +537,7 @@ async function item(id) {
  };
  $('#ask')?.addEventListener('click', () => {
   if (!needLogin('Sign in to ask for this item')) return;
-  sheet(`<h2>Ask for ${esc(i.title)}</h2><p class="sub">The giver sees your first name and this note. You don't need to explain why you need it.</p>
+  sheet(`<h2>Ask for ${esc(i.title)}</h2><p class="sub">Your name is not shown. The giver sees this note, when you joined and how many items you received before. They see your first name only if they choose you.</p>
    <form id="rf"><textarea id="note" rows="3" maxlength="300" placeholder="Optional: when you can pick it up, for example 'I can come to ${esc(i.area)} after 5 pm'"></textarea>
    <label class="check"><input type="checkbox" required> I will check the item myself and meet in a public place.</label>
    <div class="actions"><button class="btn wide">Send request</button></div></form>`);
@@ -711,7 +711,7 @@ async function mine() {
    return `<div class="row giverow"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${ic(i.category)}</span>`}
     <div class="grow"><a class="title" href="#/item/${+i.id}">${esc(i.title)}</a><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:3px">${pill}${i.status === 'available' && !expired ? `<span class="small">${rq.length ? plural(rq.length, 'person asked', 'people asked') : 'No requests yet'}</span>` : ''}</div>${i.hidden && i.hidden_note ? `<div class="small" style="margin-top:4px">Reason: ${esc(i.hidden_note)}</div>` : ''}${primary ? `<div class="acts">${primary}</div>` : ''}</div>
     ${i.status !== 'given' ? `<button type="button" class="icon-btn" style="box-shadow:none" data-menu="${+i.id}" aria-label="More options for ${esc(i.title)}">${ic('more')}</button>` : ''}</div>
-     ${rq.map(r => { const name = esc(r.profiles?.name || 'Someone'); return `<div class="ask"><span class="avatar" style="width:36px;height:36px;cursor:default">${avatarHtml(r.profiles?.name, r.profiles?.avatar)}</span><div class="grow"><div class="who">${name} <span class="small">asked ${ago(r.created_at)}</span></div>
+     ${rq.map(r => { const chosen = r.status === 'accepted', no = [...rq].sort((a, b) => a.id - b.id).indexOf(r) + 1, name = esc(chosen ? r.profiles?.name || 'Neighbour' : 'Neighbour ' + no); return `<div class="ask"><span class="avatar" style="width:36px;height:36px;cursor:default">${chosen ? avatarHtml(r.profiles?.name, r.profiles?.avatar) : ic('user')}</span><div class="grow"><div class="who">${name} <span class="small">asked ${ago(r.created_at)}</span></div>
       ${cards[r.user_id] ? `<div class="trustline">${ic(cards[r.user_id].google ? 'verified' : 'user')}<span>${trustHtml(cards[r.user_id], 'asker')}</span></div>` : ''}${r.note ? `<div class="msg">${esc(r.note)}</div>` : ''}
       <div class="acts">${r.status === 'accepted' ? `<a class="btn sm" href="#/chat/${+r.id}">${ic('chat')}Open chat</a><button type="button" class="linkbtn" data-cancel="${+r.id}">Cancel handover</button>` : i.status === 'available' ? `<button type="button" class="btn sm" data-acc="${+r.id}" data-name="${name}">Give to ${name}</button><button type="button" class="linkbtn" data-dec="${+r.id}">Not this time</button>` : ''}</div></div></div>`; }).join('')}
     </div>`;
