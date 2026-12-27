@@ -88,6 +88,7 @@ const P = {
  'Free help': '<path d="M3 14l4-1 4 2h3a1.5 1.5 0 0 1 0 3h-4M3 20l5-1 6 1 7-5-2-2-5 3"/><path d="M15 10s-3-2-3-4a1.5 1.5 0 0 1 3-.5A1.5 1.5 0 0 1 18 6c0 2-3 4-3 4z"/>',
  Other: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>'
 };
+Object.setPrototypeOf(P, null); Object.setPrototypeOf(AREAS, null);
 const ic = (n, label) => `<svg class="i" viewBox="0 0 24 24" ${label ? `role="img" aria-label="${label}"` : 'aria-hidden="true"'}>${P[n] || P.Other}</svg>`;
 
 /* ---------- helpers ---------- */
@@ -172,6 +173,8 @@ function nice(m = '') {
  if (/duplicate key.*requests/.test(m)) return 'You already asked for this item.';
  if (/no longer message/i.test(m)) return 'You can no longer message this person.';
  if (/row-level security|permission denied/.test(m)) return 'This action is not allowed. If your account was blocked, contact us.';
+ if (/push_host_ok/.test(m)) return 'This browser can not get alerts from Freelo.';
+ if (/check constraint/i.test(m)) return 'Something in the form is not valid. Please check it and try again.';
  if (/Failed to fetch|NetworkError/i.test(m)) return 'No internet connection. Please try again.';
  if (/JWT|session/i.test(m)) return 'Your sign-in expired. Please sign in again.';
  return m.length > 160 ? 'Something went wrong. Please try again.' : m;
@@ -244,7 +247,7 @@ function login(why = 'Sign in to Freelo') {
 $('#me').onclick = () => user ? (location.hash = '#/profile') : login();
 async function loadProfile() {
  if (!user) { profile = null; paintMe(); badges(); return; }
- profile = (await db.from('profiles').select('*').eq('id', user.id).maybeSingle()).data;
+ profile = (await db.rpc('my_profile')).data || null;
  if (profile?.city && AREAS[profile.city] && !store.get('freelo-city')) { city = profile.city; paintCity(); }
  paintMe(); badges(); listen();
  if (profile && !profile.onboarded) setTimeout(welcomeName, 300);
@@ -1010,8 +1013,8 @@ async function prof() {
  $('#del').onclick = async () => {
   if (!await confirmBox('Delete your account?', 'Everything you posted and all your chats will be removed. This can not be undone.', 'Delete for ever', true)) return;
   try {
-   const { data: files } = await db.storage.from('photos').list(user.id, { limit: 300 });
-   if (files?.length) await db.storage.from('photos').remove(files.map(f => `${user.id}/${f.name}`));
+   const { data: files } = await db.rpc('my_files');
+   for (const b of ['photos', 'chat']) { const n = (files || []).filter(f => f.b === b).map(f => f.n); if (n.length) await db.storage.from(b).remove(n); }
    await pushOff().catch(() => {});
    await run(db.rpc('delete_me'));
    await db.auth.signOut(); toast('Your account was deleted'); location.hash = '#/';
@@ -1099,7 +1102,7 @@ async function adReports(el) {
   return `<div class="row giverow"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${ic(r.request_id ? 'chat' : 'flag')}</span>`}<div class="grow">
     ${kind ? `<a class="title" href="#/${kind}/${+(r.need_id || r.item_id)}">${esc(r.subject || 'Post')}</a>` : `<b>${esc(r.subject || 'Deleted post')}</b>`}
     <div class="msg">${esc(r.reason)}</div>
-    <div class="small">About ${r.name ? `<b>${esc(r.name)}</b> (${esc(r.email)}), reported ${plural(+r.total, 'time', 'times')} in total${r.blocked ? ', blocked' : ''}` : 'a deleted account'}</div>
+    <div class="small">About ${r.name ? `<b>${esc(r.name)}</b> (${esc(r.email)}), reported ${plural(+r.total, 'time', 'times')} in total${r.blocked ? ', blocked' : ''}` : r.who ? esc(r.who) + ', account deleted' : 'a deleted account'}</div>${r.copy_body ? `<div class="small"><b>Text of the deleted post:</b> ${esc(r.copy_body)}</div>` : ''}
     <div class="small">Sent by ${esc(r.by_name || 'a deleted account')}${r.by_email ? ` (${esc(r.by_email)})` : ''}, ${ago(r.created_at)}. ${r.by_total ? plural(+r.by_total, 'report', 'reports') + ' from them so far.' : ''}</div>
     ${r.outcome ? `<div class="small"><b>Result:</b> ${esc(r.outcome)}</div>` : ''}</div></div>
    <div class="acts">${r.request_id ? `<button type="button" class="btn sm soft" data-chat="${+r.id}">Read chat</button>` : ''}
