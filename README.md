@@ -1,13 +1,34 @@
 # Freelo
 
-Freelo lets neighbours across Pakistan give away things they no longer use, for free.
+Neighbours across Pakistan give away things they no longer use, for free. In English and Urdu.
 
-Live: https://freelo-rho.vercel.app (Vercel) and https://shaheerawan3-freelo.static.hf.space (backup)
+Live: https://freelo-rho.vercel.app
 
-## Stack
-- Plain HTML, CSS and JavaScript (no build step, `app.js` + `style.css`), installable on phones
-- Security: strict Content-Security-Policy and headers in `vercel.json`, row level security, rate limits and validation in the database
-- Supabase for login, database, photo storage and live chat (`supabase/schema.sql`)
+## How it is built
 
-## Run locally
-Open `index.html` with any static server, for example `npx serve .`
+Plain HTML, CSS and JavaScript with no build step. Supabase does sign-in, the database, photos, live chat and phone alerts. Vercel publishes every push to `main`.
+
+| Where | What |
+| --- | --- |
+| `index.html` | Page shell. Lists the scripts in the order they must load |
+| `js/data.js` | Cities, areas, categories, verses |
+| `js/utils.js`, `js/ui.js` | Escaping, dates, dialogs, messages, page changes |
+| `js/home.js`, `item.js`, `give.js`, `needs.js`, `mine.js`, `chat.js`, `profile.js` | One file for each part of the app |
+| `js/admin.js` | Admin dashboard. The database checks the admin on every call |
+| `js/main.js` | Page routing and start-up |
+| `style.css` | All styles |
+| `lang.js`, `ur.js`, `ur.css` | Urdu, loaded only when somebody chooses it |
+| `sw.js` | Weak connections and phone alerts |
+
+## Run it on your computer
+
+    npx serve .
+
+## Before you push
+
+- Changed a script or a style? Raise the version number in `index.html`, `lang.js` and `sw.js`, or phones will keep the old file.
+- Added English text? Add the Urdu for it in `ur.js`.
+- Showing something a person typed? Put it through `esc()` first.
+- Format with `npx prettier --write js/*.js style.css ur.css sw.js`.
+
+Found a security problem? Please write to the address in `/.well-known/security.txt` instead of opening an issue.

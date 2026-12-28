@@ -1,0 +1,86 @@
+// Page routing and start-up. Loaded last.
+'use strict';
+function route() {
+  const h = (location.hash.split('#')[1] || '').split('?')[0];
+  const [, name = '', id = ''] = h.split('/');
+  return { name: name || 'browse', id: id.replace(/\D/g, '') };
+}
+function go() {
+  const { name, id } = route();
+  const nav =
+    name === 'item' || name === 'edit'
+      ? ''
+      : name === 'need' || name === 'ask'
+        ? 'needs'
+        : name === 'offers'
+          ? 'mine'
+          : name;
+  $$('[data-nav]').forEach(a => {
+    a.classList.toggle('on', a.dataset.nav === nav);
+    if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page');
+    else a.removeAttribute('aria-current');
+  });
+  document.body.classList.toggle('in-chat', name === 'chat');
+  if (dlg.open) dlg.close();
+  const pages = {
+    browse,
+    item: () => item(+id),
+    give: () => give(+id),
+    needs,
+    need: () => need(+id),
+    ask: () => ask(+id),
+    edit: () => edit(+id),
+    mine,
+    offers: () => {
+      tab = 'needs';
+      mine();
+    },
+    chats,
+    chat: () => chat(+id),
+    profile: prof,
+    admin,
+    rules,
+    why,
+  };
+  (pages[name] || browse)();
+  app.focus({ preventScroll: true });
+}
+addEventListener('hashchange', go);
+async function afterAuth() {
+  await loadProfile();
+  let back = '';
+  try {
+    back = sessionStorage.getItem('freelo-back') || '';
+    if (user) sessionStorage.removeItem('freelo-back');
+  } catch {}
+  if (user && back && back !== location.hash) {
+    location.hash = back;
+    return;
+  }
+  go();
+}
+paintCity();
+paintMe();
+db.auth.getSession().then(async ({ data }) => {
+  user = data.session?.user || null;
+  ready = true;
+  if (location.search) history.replaceState(null, '', location.pathname + location.hash);
+  await afterAuth();
+});
+db.auth.onAuthStateChange((ev, s) => {
+  if (!ready || ev === 'INITIAL_SESSION') return;
+  const was = user?.id;
+  user = s?.user || null;
+  if (user && dlg.open) dlg.close();
+  if (was !== user?.id) {
+    if (live && !user) {
+      db.removeChannel(live);
+      live = null;
+    }
+    setTimeout(afterAuth);
+  }
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && user) badges();
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});

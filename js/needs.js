@@ -1,0 +1,265 @@
+// Needs: people ask for something, and someone who has it can offer it.
+'use strict';
+const needFilters = { cat: '', q: '', page: 0 };
+function needRow(n) {
+  return `<a class="row need" href="#/need/${+n.id}"><span class="thumb">${icon(n.category)}</span><div class="grow"><b class="title">${esc(n.title)}</b>${n.details ? `<p class="snip">${esc(n.details)}</p>` : ''}<div class="small">${icon('pin')} ${esc(n.area)}, ${esc(n.city)}, ${ago(n.created_at)}</div></div>${icon('next')}</a>`;
+}
+function needs() {
+  view(`<div class="needtop"><div><h1 class="t-page">Needed in ${esc(city || 'Pakistan')}</h1><p class="sub">Neighbours are asking for these. If you have one at home, you can make their day.</p></div>
+  <a class="btn" href="#/ask">${icon('plus')}Ask for something</a></div>
+ <form class="search" id="nf" role="search">${icon('search')}<input id="nq" type="search" maxlength="60" placeholder="Search needs" value="${esc(needFilters.q)}" aria-label="Search needs" enterkeyhint="search"><button class="btn sm">Search</button></form>
+ <div class="chips citychips" id="cc" role="group" aria-label="City"></div>
+ <div class="listhead" style="margin-top:12px"><select id="nc" aria-label="Category"><option value="">All categories</option>${opts(CATS, needFilters.cat)}</select></div>
+ <div id="nl2">${'<div class="skel" style="aspect-ratio:5/1;margin-bottom:10px"></div>'.repeat(3)}</div><div class="more" id="nm"></div><div id="near"></div>`);
+  $('#nf').onsubmit = e => {
+    e.preventDefault();
+    needFilters.q = $('#nq').value.trim().slice(0, 60);
+    $('#nq').blur();
+    loadNeeds();
+  };
+  $('#nc').onchange = e => {
+    needFilters.cat = e.target.value;
+    loadNeeds();
+  };
+  cityChips('needs');
+  loadNeeds();
+}
+async function loadNeeds(more = false) {
+  needFilters.page = more ? needFilters.page + 1 : 0;
+  const base = () =>
+    db
+      .from('needs')
+      .select(NEED_COLS)
+      .eq('status', 'open')
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false });
+  const term = needFilters.q.replace(/[^\p{L}\p{N} -]/gu, ' ').trim();
+  const pick = q => {
+    if (needFilters.cat) q = q.eq('category', needFilters.cat);
+    if (term) q = q.or(`title.ilike.*${term}*,details.ilike.*${term}*`);
+    return q;
+  };
+  const q = pick(inCity(base())).range(needFilters.page * PAGE, needFilters.page * PAGE + PAGE - 1);
+  const here = city,
+    near = !more && city ? nearTo(city) : [];
+  if (!more && $('#near')) $('#near').innerHTML = '';
+  if (near.length)
+    pick(base())
+      .in('city', near)
+      .limit(12)
+      .then(({ data }) => {
+        const n = $('#near');
+        if (n && city === here && data?.length)
+          n.innerHTML = `<div class="listhead"><h2>Near ${esc(here)}</h2></div>${data.map(needRow).join('')}`;
+      });
+  let rows;
+  try {
+    rows = await run(q);
+  } catch {
+    rows = [];
+  }
+  const el = $('#nl2');
+  if (!el) return;
+  const html = rows.map(needRow).join('');
+  if (more) el.insertAdjacentHTML('beforeend', html);
+  else {
+    el.innerHTML =
+      html ||
+      emptyState(
+        term || needFilters.cat ? 'No needs found' : 'Nobody has asked yet',
+        term || needFilters.cat
+          ? 'Try another word or category.'
+          : 'Need a heater, school books or a cot? Ask here. Your name is not shown.',
+        '<a class="btn" href="#/ask">Ask for something</a>',
+      );
+  }
+  $('#nm').innerHTML = rows.length === PAGE ? '<button class="btn line" type="button" id="nmb">Show more</button>' : '';
+  $('#nmb')?.addEventListener('click', () => loadNeeds(true));
+}
+async function need(id) {
+  view('<div class="form"><div class="skel" style="aspect-ratio:3/1;margin-top:20px"></div></div>');
+  const [nr, cr] = await Promise.all([
+    db.from('needs').select(NEED_COLS).eq('id', id).maybeSingle(),
+    db.rpc('need_card', { n: id }),
+  ]);
+  const n = nr.data,
+    card = cr.data;
+  if (!n)
+    return view(
+      emptyState(
+        'This need is closed',
+        'Someone already helped, or it was removed.',
+        '<a class="btn" href="#/needs">See other needs</a>',
+      ),
+    );
+  const mine = !!card?.mine,
+    open = n.status === 'open' && new Date(n.expires_at) > new Date();
+  const ST = {
+    matched: 'Someone already has this and is giving it.',
+    met: 'This need was met. Alhamdulillah.',
+    closed: 'This need is closed.',
+  };
+  const action = mine
+    ? `<a class="btn" href="#/mine" id="tomine">Manage my need</a>${open ? `<a class="btn line" href="#/ask/${+n.id}">${icon('edit')}Edit</a>` : ''}`
+    : open
+      ? `<button class="btn" id="have" type="button">${icon('gift')}I have this</button>`
+      : '';
+  view(
+    `<div class="form needpage"><a class="linkbtn backlink" href="#/needs">${icon('back')}All needs</a>
+  <div class="needhead"><span class="ci">${icon(n.category)}</span><div><div class="small">Someone needs</div><h1>${esc(n.title)}</h1></div></div>
+  <div class="where"><span>${icon('pin')}${esc(n.area)}, ${esc(n.city)}</span><span>${icon('clock')}${ago(n.created_at)}</span><span>${icon('tag')}${esc(n.category)}</span></div>
+  ${n.details ? `<h2 class="t-sec" style="margin:16px 0 0">Details</h2><p class="desc">${esc(n.details)}</p>` : ''}
+  ${card && !mine ? `<div class="trust"><span class="badge">${icon(card.google ? 'verified' : 'user')}</span><div><div class="t1">About this person</div><div class="t2">${trustHtml(card, 'asker')}</div></div></div>` : ''}
+  ${mine ? `<div class="status">This is your need. ${open ? 'We will tell you when someone has it.' : ST[n.status] || 'It is hidden because 30 days passed.'}</div>` : open ? '' : `<div class="status no">${ST[n.status] || 'This need has expired.'}</div>`}
+  <div class="actionbar">${action}<button class="icon-btn" id="share" type="button" aria-label="Share this need">${icon('share')}</button></div>
+  <details class="safety"><summary>${icon('shield')}Give safely</summary><ul><li>Give only things that are safe to use, and be honest about any problem.</li><li>Meet in a public place in daylight.</li><li>Never send money. Freelo is for things only. Report anyone who asks for cash.</li></ul></details>
+  ${mine ? '' : '<button class="linkbtn" id="rep" type="button">Report this need</button>'}
+  ${profile?.is_admin ? adminBar('need', n) : ''}</div>`,
+    { bar: innerWidth < 900 },
+  );
+  $('#tomine')?.addEventListener('click', () => {
+    tab = 'needs';
+  });
+  $('#share').onclick = () =>
+    shareIt(
+      'Share this need',
+      `Someone in ${n.area}, ${n.city} needs: ${n.title}. Do you have one at home?`,
+      HOME + '#/need/' + n.id,
+    );
+  $('#rep')?.addEventListener('click', () => report({ need_id: n.id }, 'need'));
+  $('#have')?.addEventListener('click', () => haveIt(n));
+  wireAdminBar(() => need(id));
+}
+async function haveIt(n) {
+  if (!needLogin('Sign in to help this neighbour')) return;
+  const { data: all } = await db.rpc('my_items');
+  const own = (all || [])
+    .filter(i => i.status === 'available' && !i.hidden && new Date(i.expires_at) > new Date())
+    .slice(0, 20);
+  if (!own?.length) {
+    location.hash = '#/give/' + n.id;
+    return;
+  }
+  sheet(`<h2>What are you giving?</h2><p class="sub">Choose an item you already posted, or add a new one. The person sees it first and says yes or no.</p>
+  <div class="menu"><a href="#/give/${+n.id}" data-act="close">${icon('camera')}Add a new item</a>${own
+    .map(i => {
+      const src = photoUrl(i.photos?.[0]);
+      return `<button type="button" data-own="${+i.id}">${src ? `<img alt="" src="${esc(src)}" class="mthumb">` : icon(i.category)}<span class="cut">${esc(i.title)}</span></button>`;
+    })
+    .join('')}</div>`);
+  $$('[data-own]', dlg).forEach(
+    b =>
+      (b.onclick = async () => {
+        const it = own.find(x => x.id === +b.dataset.own);
+        dlg.close();
+        if (
+          !(await confirmBox(
+            'Give this item?',
+            `"${it.title}" will be kept for this person until they say yes or no. If they say yes, a chat opens.`,
+            'Yes, offer it',
+          ))
+        )
+          return;
+        try {
+          await run(db.rpc('offer_need', { n: n.id, i: it.id }));
+          offerSent(it.title);
+        } catch {
+          need(n.id);
+        }
+      }),
+  );
+}
+async function ask(id) {
+  if (!needLogin('Sign in to ask for something'))
+    return view(
+      emptyState(
+        'Ask for what you need',
+        'Sign in and tell your neighbours. Your name is not shown.',
+        '<button class="btn" data-act="login" type="button">Sign in</button>',
+      ),
+    );
+  let old = null;
+  if (id) {
+    const [a, b] = await Promise.all([
+      db.from('needs').select(NEED_COLS).eq('id', id).maybeSingle(),
+      db.rpc('need_card', { n: id }),
+    ]);
+    old = b.data?.mine ? a.data : null;
+    if (!old || old.status !== 'open')
+      return view(
+        emptyState(
+          'You can not edit this need',
+          'It is closed, or it is not yours.',
+          '<a class="btn" href="#/needs">See all needs</a>',
+        ),
+      );
+  }
+  const f = old
+    ? { title: old.title, desc: old.details || '', cat: old.category, city: old.city, area: old.area }
+    : { title: '', desc: '', cat: '', city: formCity(), area: '' };
+  const paint = keep => {
+    const list = AREAS[f.city] || [],
+      other = f.area && !list.includes(f.area);
+    view(
+      `<div class="form"><h1 class="t-page">${old ? 'Edit your need' : 'What do you need?'}</h1><p class="sub">Your name is not shown. You don't have to say why you need it.</p>
+   <label class="f" for="t">I need</label><input id="t" maxlength="80" placeholder="For example: room heater" value="${esc(f.title)}">
+   <label class="f" for="d">Details (optional)</label><textarea id="d" rows="3" maxlength="800" placeholder="Size, type, or when you need it. Do not write your home address or phone number.">${esc(f.desc)}</textarea>
+   <label class="f">Category</label><div class="catgrid" id="cg">${CATS.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${f.cat === c}">${icon(c)}${esc(c)}</button>`).join('')}</div>
+   <label class="f" for="ci">City</label><select id="ci">${opts(CITIES, f.city)}</select>
+   <label class="f" for="a">Area or sector</label>${list.length ? `<select id="a"><option value="">Choose your area</option>${opts(list, other ? '' : f.area)}<option value="__other"${other ? ' selected' : ''}>Other area</option></select>` : ''}
+   <input id="ao" maxlength="60" placeholder="Type your area" value="${esc(other || !list.length ? f.area : '')}"${list.length && !other ? ' hidden' : ''} style="margin-top:8px" aria-label="Your area">
+   <div class="note"><b>Please remember:</b> ask for things, not money. No medicines, weapons, SIMs or documents. You can have 5 open needs at one time.</div></div>
+   <div class="footbar"><div class="in"><a class="btn line" href="${old ? '#/mine' : '#/needs'}">Cancel</a><button class="btn" id="nx" type="button">${old ? 'Save changes' : 'Ask neighbours'}</button></div></div>`,
+      { bar: true, keepScroll: keep },
+    );
+    $('#t').oninput = e => (f.title = e.target.value);
+    $('#d').oninput = e => (f.desc = e.target.value);
+    $$('#cg button').forEach(
+      b =>
+        (b.onclick = () => {
+          f.cat = b.dataset.c;
+          $$('#cg button').forEach(x => x.setAttribute('aria-pressed', x === b));
+        }),
+    );
+    $('#ci').onchange = e => {
+      f.city = e.target.value;
+      f.area = '';
+      paint(true);
+    };
+    $('#a')?.addEventListener('change', e => {
+      const v = e.target.value;
+      $('#ao').hidden = v !== '__other';
+      f.area = v === '__other' ? $('#ao').value.trim() : v;
+      if (v === '__other') $('#ao').focus();
+    });
+    $('#ao').oninput = e => (f.area = e.target.value.trim());
+    $('#nx').onclick = async e => {
+      const b = e.target.closest('button'),
+        title = f.title.trim();
+      if (title.length < 3) {
+        $('#t').focus();
+        return toast('Please write what you need');
+      }
+      if (!f.cat) return toast('Please choose a category');
+      if (!f.area || f.area.length < 2) return toast('Please choose or type your area');
+      b.disabled = true;
+      const row = { title, details: f.desc.trim() || null, category: f.cat, city: f.city, area: f.area.slice(0, 60) };
+      try {
+        if (old) {
+          await run(db.from('needs').update(row).eq('id', old.id));
+          toast('Changes saved');
+          location.hash = '#/need/' + old.id;
+          return;
+        }
+        const r = await run(db.from('needs').insert(row).select('id').single());
+        view(`<div class="success"><svg class="flybox" viewBox="0 0 240 200" aria-hidden="true">${ART().replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg><h1>Your neighbours can see it now</h1><p class="sub">When someone has ${esc(title)}, we will tell you. You look at it first and say yes or no. Your name stays hidden until you say yes.</p>
+     <div class="actions" style="justify-content:center"><a class="btn" href="#/need/${+r.id}">View my need</a><a class="btn line" href="#/needs">See all needs</a></div></div>`);
+        celebrate();
+        askAlerts();
+      } catch {
+        b.disabled = false;
+      }
+    };
+  };
+  paint();
+}

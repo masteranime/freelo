@@ -4,7 +4,7 @@
     {
       "source": "/(.*)",
       "headers": [
-        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://iretriyutxaddomhdjfn.supabase.co/storage/ https://*.googleusercontent.com; connect-src 'self' https://iretriyutxaddomhdjfn.supabase.co wss://iretriyutxaddomhdjfn.supabase.co; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src 'none'; media-src 'none'; upgrade-insecure-requests" },
+        { "key": "Content-Security-Policy", "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https://iretriyutxaddomhdjfn.supabase.co/storage/ https://*.googleusercontent.com; connect-src 'self' https://iretriyutxaddomhdjfn.supabase.co wss://iretriyutxaddomhdjfn.supabase.co; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-src 'none'; media-src 'none'; upgrade-insecure-requests" },
         { "key": "X-Frame-Options", "value": "DENY" },
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
@@ -14,7 +14,7 @@
       ]
     },
     {
-      "source": "/(index.html|app.js|style.css|sw.js|lang.js|ur.js|ur.css)?",
+      "source": "/(index.html|js/.*|style.css|sw.js|lang.js|ur.js|ur.css)?",
       "headers": [ { "key": "Cache-Control", "value": "no-cache" } ]
     },
     {
