@@ -2,6 +2,7 @@
 'use strict';
 const adminView = {
   tab: 'home',
+  days: 7,
   kind: 'item',
   filter: 'all',
   q: '',
@@ -22,11 +23,13 @@ const WHY = [
   'Wrong or unclear photo',
   'Duplicate post',
 ];
-function askWhy(title, text, okText, danger = false, needText = false) {
+// typeWord: a word the admin must type first, so nothing big happens by a wrong tap
+function askWhy(title, text, okText, danger = false, needText = false, typeWord = '') {
   return new Promise(res => {
     sheet(`<h2>${esc(title)}</h2><p class="sub">${esc(text)}</p><form id="wy">${needText ? '' : `<div class="seg" id="wc">${WHY.map(w => `<button type="button" data-k="${w}" aria-pressed="false">${w}</button>`).join('')}</div>`}
    <textarea id="wt" rows="3" maxlength="200" placeholder="${needText ? 'Write your message' : 'Reason (the person will see it)'}" style="margin-top:12px"${needText ? ' required' : ''}></textarea>
-   <div class="actions"><button class="btn ${danger ? 'danger' : ''}">${esc(okText)}</button><button class="btn line" type="button" id="wx">Cancel</button></div></form>`);
+   ${typeWord ? `<label class="f" for="wtw">Type ${typeWord} to confirm</label><input id="wtw" autocomplete="off" autocapitalize="characters" spellcheck="false">` : ''}
+   <div class="actions"><button class="btn ${danger ? 'danger' : ''}" id="wok"${typeWord ? ' disabled' : ''}>${esc(okText)}</button><button class="btn line" type="button" id="wx">Cancel</button></div></form>`);
     let done = false;
     const end = v => {
       if (done) return;
@@ -41,8 +44,12 @@ function askWhy(title, text, okText, danger = false, needText = false) {
           $$('#wc button', dlg).forEach(x => x.setAttribute('aria-pressed', x === b));
         }),
     );
+    $('#wtw')?.addEventListener('input', e => {
+      $('#wok').disabled = e.target.value.trim().toUpperCase() !== typeWord;
+    });
     $('#wy').onsubmit = e => {
       e.preventDefault();
+      if ($('#wok').disabled) return;
       end($('#wt').value.trim());
     };
     $('#wx').onclick = () => end(null);
@@ -65,14 +72,18 @@ const ACT = {
     'It is removed for everyone, with its chats. This can not be undone.',
     'Delete post',
     true,
+    false,
+    'DELETE',
   ],
   need_hide: ['Hide this need?', 'Nobody will see it. You can show it again.', 'Hide need'],
-  need_delete: ['Delete this need?', 'This can not be undone.', 'Delete need', true],
+  need_delete: ['Delete this need?', 'This can not be undone.', 'Delete need', true, false, 'DELETE'],
   user_block: [
     'Block this person?',
     'All their posts are hidden, and they can not post, ask or chat.',
     'Block person',
     true,
+    false,
+    'BLOCK',
   ],
   user_warn: ['Send a message', 'The person sees it as a message from the Freelo team.', 'Send', false, true],
 };
@@ -123,14 +134,35 @@ const wireActs = (el, again) =>
     b => (b.onclick = () => adminAct(b.dataset.do, b.dataset.x, again, b.dataset.r ? +b.dataset.r : null)),
   );
 
+// charts and extra tools are fetched the first time the admin page opens
+let adminTools = null;
+function loadAdminTools() {
+  const add = name =>
+    new Promise((ok, no) => {
+      const s = document.createElement('script');
+      s.src = `/js/${name}.js${APP_VERSION}`;
+      s.onload = ok;
+      s.onerror = no;
+      document.head.append(s);
+    });
+  adminTools ||= add('charts')
+    .then(() => add('admin-tools'))
+    .catch(e => {
+      adminTools = null;
+      throw e;
+    });
+  return adminTools;
+}
 async function admin() {
   if (!profile?.is_admin) return view(emptyState('Admins only', 'This page is for the Freelo team.'));
   const T = [
     ['home', 'Overview'],
+    ['traffic', 'Traffic'],
     ['reports', 'Reports'],
     ['posts', 'Posts'],
-    ['deleted', 'Deleted'],
     ['people', 'People'],
+    ['safety', 'Safety'],
+    ['deleted', 'Deleted'],
     ['log', 'History'],
   ];
   view(
@@ -138,6 +170,9 @@ async function admin() {
     { keepScroll: admin.keep },
   );
   admin.keep = false;
+  const tabs = $('.tabsw');
+  const on = $('[data-at][aria-pressed=true]');
+  tabs.scrollLeft = on.offsetLeft - tabs.offsetLeft - (tabs.clientWidth - on.offsetWidth) / 2;
   $$('[data-at]').forEach(
     b =>
       (b.onclick = () => {
@@ -148,9 +183,17 @@ async function admin() {
   );
   const el = $('#ab');
   try {
-    await { home: adHome, reports: adReports, posts: adPosts, deleted: adDeleted, people: adPeople, log: adLog }[
-      adminView.tab
-    ](el);
+    await loadAdminTools();
+    await {
+      home: adHome,
+      traffic: adTraffic,
+      safety: adSafety,
+      reports: adReports,
+      posts: adPosts,
+      deleted: adDeleted,
+      people: adPeople,
+      log: adLog,
+    }[adminView.tab](el);
   } catch {
     if (el.isConnected)
       el.innerHTML = '<p class="sub">Could not load this section. Check your internet and open it again.</p>';
@@ -170,7 +213,8 @@ async function adHome(el) {
    ${jump('Open reports', o.reports, 'reports', true)}${jump('Posts to check', o.check, 'posts:item:check', true)}
    ${jump('People', o.users, 'people:all')}${jump('Items available', o.available, 'posts:item:live')}
    ${jump('Open needs', o.needs, 'posts:need:live')}${jump('Items given', o.given, 'posts:item:done')}
-   ${jump('Reserved now', o.reserved, 'posts:item:busy')}${jump('Blocked people', o.blocked, 'people:blocked')}</div>
+   ${jump('Reserved now', o.reserved, 'posts:item:busy')}${jump('Blocked people', o.blocked, 'people:blocked')}
+   ${jump('Hidden posts', o.hidden, 'posts:item:hidden')}<button type="button" class="stat" data-j="traffic"><b id="vt">0</b><span>Visitors today</span></button></div><div id="ax"></div>
   <p class="sub">Last 7 days: ${plural(+o.users7, 'new person', 'new people')}, ${plural(+o.items7, 'new item', 'new items')}. In total: ${plural(+o.requests, 'request', 'requests')}, ${plural(+o.messages, 'chat message', 'chat messages')}, ${plural(+o.thanks, 'thank you', 'thank yous')}, ${plural(+o.met, 'need met', 'needs met')}.</p>
   <div class="settings pad"><h2 class="t-sec">Last 14 days</h2><div class="bars" role="img" aria-label="New people and new posts per day, last 14 days">${o.days.map(d => `<div class="bar" title="${esc(d.d)}: ${+d.users} new people, ${+d.posts} new posts"><i class="u" style="height:${(+d.users / top) * 100}%"></i><i class="p" style="height:${(+d.posts / top) * 100}%"></i></div>`).join('')}</div>
    <div class="small barfoot"><span>${esc(o.days[0].d)}</span><span class="key"><i class="u"></i>New people <i class="p"></i>New posts and needs</span><span>Today</span></div><p class="small" style="margin:6px 0 0">Highest day: ${top}</p></div>
@@ -197,6 +241,10 @@ async function adHome(el) {
         admin();
       }),
   );
+  adExtra($('#ax')).catch(() => {});
+  db.rpc('admin_traffic', { days: 1 }).then(({ data }) => {
+    if (data && $('#vt')) $('#vt').textContent = +data.visitors;
+  });
   const say = async body => {
     try {
       await run(db.rpc('admin_act', { act: 'announce', target: $('#and').value, reason: body }));
@@ -278,7 +326,7 @@ async function adPosts(el, more = false) {
    ${i.body ? `<p class="snip">${esc(i.body)}</p>` : ''}
    <div class="pills"><span class="pill ${i.hidden ? 'no' : ['given', 'met', 'closed'].includes(i.status) ? 'done' : ''}">${i.hidden ? 'hidden' : i.expired && ['available', 'open'].includes(i.status) ? 'expired' : esc(i.status)}</span>${i.flag ? '<span class="pill wait">Mentions money or a phone number</span>' : ''}${+i.reports ? `<span class="pill no">${plural(+i.reports, 'report', 'reports')}</span>` : ''}${i.blocked ? '<span class="pill no">person blocked</span>' : ''}</div>
    <div class="small">${esc(i.area)}, ${esc(i.city)}, ${ago(i.created_at)}</div><div class="small">By ${esc(i.name)} (${esc(i.email)})</div>${i.chosen ? `<div class="small"><b>${k === 'item' ? 'Owner chose' : 'Getting it from'}:</b> ${esc(i.chosen)}</div>` : ''}</div></div>
-   <div class="acts">${whoBtn(k, i.id, i.asks, i.title)}${i.hidden ? `<button type="button" class="btn sm soft" data-do="${k}_show" data-x="${+i.id}">Show again</button>` : `<button type="button" class="btn sm line" data-do="${k}_hide" data-x="${+i.id}">Hide</button>`}<button type="button" class="btn sm danger" data-do="${k}_delete" data-x="${+i.id}">Delete</button><button type="button" class="linkbtn" data-who="${esc(i.email)}">See this person</button></div></div>`;
+   <div class="acts">${whoBtn(k, i.id, i.asks, i.title)}${i.hidden ? `<button type="button" class="btn sm soft" data-do="${k}_show" data-x="${+i.id}">Show again</button>` : `<button type="button" class="btn sm line" data-do="${k}_hide" data-x="${+i.id}">Hide</button>`}<button type="button" class="btn sm danger" data-do="${k}_delete" data-x="${+i.id}">Delete</button><button type="button" class="btn sm line" data-more="${+i.id}">More</button></div></div>`;
     })
     .join('');
   if (more) $('#pl').insertAdjacentHTML('beforeend', rows);
@@ -320,8 +368,19 @@ async function adPosts(el, more = false) {
         admin();
       }),
   );
+  const again = () => adPosts(el);
+  adPosts.seen = more ? [...(adPosts.seen || []), ...list] : list;
+  $$('[data-more]', el).forEach(
+    b =>
+      (b.onclick = () =>
+        morePost(
+          k,
+          adPosts.seen.find(p => +p.id === +b.dataset.more),
+          again,
+        )),
+  );
   wireHist(el);
-  wireActs(el, () => adPosts(el));
+  wireActs(el, again);
 }
 // who asked for an item, who offered for a need, and who was chosen
 const whoBtn = (k, id, n, title) =>
@@ -457,7 +516,7 @@ async function adPeople(el, more = false) {
    <div class="pills">${p.is_admin ? '<span class="pill">Admin</span>' : ''}${p.blocked ? '<span class="pill no">Blocked</span>' : ''}${+p.reports ? `<span class="pill no">Reported ${plural(+p.reports, 'time', 'times')}</span>` : ''}${+p.warned ? `<span class="pill wait">${plural(+p.warned, 'team message', 'team messages')}</span>` : ''}</div>
    <div class="small">${p.city ? esc(p.city) + ', ' : ''}joined ${ago(p.created_at)}${p.last_sign_in_at ? ', last sign-in ' + ago(p.last_sign_in_at) : ''}</div>
    <div class="small">${plural(+p.items, 'item posted', 'items posted')}, ${+p.given} given, ${+p.received} received, ${plural(+p.needs, 'need', 'needs')}</div></div></div>
-   ${p.is_admin ? '' : `<div class="acts"><button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(p.id)}">Message</button>${p.blocked ? `<button type="button" class="btn sm soft" data-do="user_unblock" data-x="${esc(p.id)}">Unblock</button>` : `<button type="button" class="btn sm danger" data-do="user_block" data-x="${esc(p.id)}">Block</button>`}<button type="button" class="linkbtn" data-posts="${esc(p.email)}">See posts</button></div>`}</div>`,
+   ${p.is_admin ? '' : `<div class="acts"><button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(p.id)}">Message</button>${p.blocked ? `<button type="button" class="btn sm soft" data-do="user_unblock" data-x="${esc(p.id)}">Unblock</button>` : `<button type="button" class="btn sm danger" data-do="user_block" data-x="${esc(p.id)}">Block</button>`}<button type="button" class="btn sm soft" data-person="${esc(p.id)}">Details</button><button type="button" class="linkbtn" data-posts="${esc(p.email)}">See posts</button></div>`}</div>`,
     )
     .join('');
   if (more) $('#pl').insertAdjacentHTML('beforeend', rows);
@@ -492,6 +551,7 @@ async function adPeople(el, more = false) {
         admin();
       }),
   );
+  wirePeople(el);
   wireActs(el, () => adPeople(el));
 }
 async function adLog(el) {

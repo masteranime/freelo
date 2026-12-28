@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell for weak connections and shows phone alerts.
-// Change VERSION here, in index.html and in lang.js whenever a script or style changes.
-const VERSION = '15';
+// Change VERSION here, in index.html, lang.js and js/data.js whenever a script or style changes.
+const VERSION = '16';
 const CACHE = 'freelo-v' + VERSION;
 const SCRIPTS = [
   'data',
@@ -19,6 +19,7 @@ const SCRIPTS = [
   'profile',
   'admin',
   'pages',
+  'visits',
   'main',
 ];
 const SHELL = [
@@ -46,7 +47,13 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   const versioned = url.search === '?v=' + VERSION;
-  if (e.request.method !== 'GET' || url.origin !== location.origin || (url.search && !versioned)) return;
+  if (
+    e.request.method !== 'GET' ||
+    url.origin !== location.origin ||
+    url.pathname.startsWith('/api/') ||
+    (url.search && !versioned)
+  )
+    return;
   const fromNetwork = () =>
     fetch(e.request).then(res => {
       if (res.ok) {

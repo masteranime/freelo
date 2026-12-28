@@ -44,6 +44,7 @@ function go() {
   };
   (pages[name] || browse)();
   app.focus({ preventScroll: true });
+  countVisit(name, id);
 }
 addEventListener('hashchange', go);
 async function afterAuth() {

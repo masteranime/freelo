@@ -16,6 +16,8 @@ Plain HTML, CSS and JavaScript with no build step. Supabase does sign-in, the da
 | `js/home.js`, `item.js`, `give.js`, `needs.js`, `mine.js`, `chat.js`, `profile.js` | One file for each part of the app |
 | `js/photos.js` | Full-screen photos with zoom |
 | `js/admin.js` | Admin dashboard. The database checks the admin on every call |
+| `js/charts.js`, `js/admin-tools.js` | Charts, traffic, safety and corrections. Loaded only for the admin |
+| `js/visits.js`, `api/where.js` | Counts visits without cookies |
 | `js/main.js` | Page routing and start-up |
 | `style.css` | All styles |
 | `lang.js`, `ur.js`, `ur.css` | Urdu, loaded only when somebody chooses it |
@@ -27,7 +29,7 @@ Plain HTML, CSS and JavaScript with no build step. Supabase does sign-in, the da
 
 ## Before you push
 
-- Changed a script or a style? Raise the version number in `index.html`, `lang.js` and `sw.js`, or phones will keep the old file.
+- Changed a script or a style? Raise the version number in `index.html`, `lang.js`, `sw.js` and `js/data.js`, or phones will keep the old file.
 - Added English text? Add the Urdu for it in `ur.js`.
 - Showing something a person typed? Put it through `esc()` first.
 - Format with `npx prettier --write js/*.js style.css ur.css sw.js`.
