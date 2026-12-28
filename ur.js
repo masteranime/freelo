@@ -3,6 +3,13 @@
    Text written by people (titles, descriptions, chat) is never changed. */
 (() => {
  const D = Object.assign(Object.create(null), {
+"All Pakistan": "پورا پاکستان",
+"More cities": "مزید شہر",
+"See all": "سب دیکھیں",
+"People are asking for": "لوگوں کو یہ چاہیے",
+"Give it to someone who needs it. It takes a minute.": "کسی ضرورت مند کو دے دیں۔ صرف ایک منٹ لگتا ہے۔",
+"Someone posted what you may need": "کسی نے وہ چیز لگائی ہے جو شاید آپ کو چاہیے",
+"See posts from all Pakistan, or only one city and places near it.": "پورے پاکستان کی پوسٹس دیکھیں، یا صرف ایک شہر اور اس کے قریب کی۔",
 "Skip to content": "سیدھا مواد پر جائیں",
 "Freelo home": "Freelo ہوم",
 "Main": "مرکزی مینو",
@@ -969,7 +976,7 @@
 });
  const norm = s => s.replace(/\u2019/g, "'").replace(/\s+/g, ' ').trim();
  const iso = s => /[A-Za-z]/.test(s) ? '\u2068' + s + '\u2069' : s;          /* keeps English words in the right place inside an Urdu line */
- const place = s => PLACE[s] || iso(s);
+ const place = s => PLACE[s] || (s === 'Pakistan' ? 'پاکستان' : iso(s));
  const one = s => D[s] || PLACE[s];
  const who = s => { const m = /^Neighbour (\d+)$/.exec(s); return m ? 'پڑوسی ' + m[1] : s === 'Neighbour' ? 'پڑوسی' : iso(s); };
  const list = s => s.split(', ').map(p => tr(p) || iso(p)).join('، ');
@@ -980,6 +987,8 @@
   [/^Give it to a neighbour in (.+)\. It takes a minute\.$/, m => place(m[1]) + ' میں کسی کو دے دیں۔ صرف ایک منٹ لگتا ہے۔'],
   [/^(\d+) things already found a new home\. Yours could be next\.$/, m => m[1] + ' چیزیں کسی کے کام آ چکی ہیں۔ اگلی آپ کی ہو سکتی ہے۔'],
   [/^Free in (.+)$/, m => place(m[1]) + ' میں مفت چیزیں'],
+  [/^Near (.+)$/, m => place(m[1]) + ' کے قریب'],
+  [/^(\d+) (?:person is|people are) waiting for your answer$/, m => (m[1] === '1' ? '1 شخص' : m[1] + ' لوگ') + ' آپ کے جواب کا انتظار کر رہے ہیں'],
   [/^Needed in (.+)$/, m => place(m[1]) + ' میں کیا چاہیے'],
   [/^(\d+) (?:person|people) in (.+) needs? something$/, m => place(m[2]) + ' میں ' + (m[1] === '1' ? '1 شخص کو' : m[1] + ' لوگوں کو') + ' کچھ چاہیے'],
   [/^Be the first in (.+) to give something away\.$/, m => place(m[1]) + ' میں پہلی چیز آپ دیں۔'],
@@ -1036,8 +1045,8 @@
   return null;
  }
  /* pages in English only for the admin, and boxes that hold people's own words */
- const OWN = '.bubble,.desc:not(.sub),.snip,.msg,.cut,.card h3,.item h1,.needhead h1,.row .title,.chatrow b,.chat header b,.sitenote span,.adminbar,.ar,.cut,.me-head,textarea,script,style,[data-raw]';
- const LISTS = '.meta span,.where span,.t2,.trustline span,.row.need .small,.offer .small';
+ const OWN = '.bubble,.desc:not(.sub),.snip,.msg,.cut,.card h3,.item h1,.needhead h1,.row .title,.askcard .title,.nudge .title,.chatrow b,.chat header b,.sitenote span,.adminbar,.ar,.cut,.me-head,textarea,script,style,[data-raw]';
+ const LISTS = '.meta span,.ameta,.where span,.t2,.trustline span,.row.need .small,.offer .small';
  const onAdmin = () => /^#\/admin/.test(location.hash);
  const skip = el => !el || el.closest(OWN) && !el.closest('.sitenote.stop,.bubble a.map') || onAdmin() && el.closest('#app,#dlg');
  const ATTRS = ['placeholder', 'aria-label', 'title'];

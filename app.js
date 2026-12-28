@@ -24,6 +24,10 @@ const AREAS = {
 /* every other city and big town: no fixed area list, people type their area */
 'Ahmadpur East,Ahmadpur Sial,Akora Khattak,Alipur,Alpuri,Arifwala,Astore,Athmuqam,Attock,Awaran,Badin,Bagh,Bahawalnagar,Bahrain,Balakot,Bannu,Bara,Barkhan,Batkhela,Battagram,Bela,Besham,Bhakkar,Bhalwal,Bhawana,Bhera,Bhimber,Bolan,Booni,Burewala,Chak Jhumra,Chakswari,Chakwal,Chaman,Charsadda,Chaubara,Chichawatni,Chilas,Chiniot,Chishtian,Chitral,Choa Saidan Shah,Chunian,Dadu,Dadyal,Daggar,Daharki,Dalbandin,Danyor,Dargai,Darya Khan,Daska,Dassu,Depalpur,Dera Allahyar,Dera Bugti,Dera Ghazi Khan,Dera Murad Jamali,Digri,Dina,Dir,Dokri,Duki,Dunyapur,Fateh Jang,Ferozewala,Fort Abbas,Gahkuch,Gambat,Gandawah,Ghalanai,Gharo,Ghizer,Ghotki,Gojra,Gujar Khan,Gwadar,Hafizabad,Hajira,Hala,Hangu,Haripur,Harnai,Haroonabad,Hasan Abdal,Hasilpur,Hattian Bala,Haveli,Havelian,Hazro,Hub,Hunza,Isakhel,Islamkot,Jacobabad,Jahanian,Jalalpur Jattan,Jalalpur Pirwala,Jampur,Jamrud,Jamshoro,Jand,Jaranwala,Jatoi,Jauharabad,Jehangira,Jhal Magsi,Jhang,Jiwani,Kabirwala,Kahror Pakka,Kahuta,Kalam,Kalat,Kallar Kahar,Kallar Syedan,Kallur Kot,Kamalia,Kamoke,Kandhkot,Kandiaro,Karak,Karor Lal Esan,Kashmore,Kasur,Katlang,Khairpur,Khairpur Nathan Shah,Khairpur Tamewali,Khanewal,Khanpur,Khaplu,Khar,Kharan,Kharian,Kharmang,Khipro,Khushab,Khuzdar,Killa Abdullah,Killa Saifullah,Kohat,Kohlu,Kot Addu,Kot Diji,Kot Ghulam Muhammad,Kot Momin,Kot Radha Kishan,Kotli,Kotli Sattian,Kotri,Kulachi,Kunri,Lakki Marwat,Lalamusa,Lalian,Landi Kotal,Larkana,Layyah,Liaquatpur,Lodhran,Loralai,Mailsi,Malakwal,Mandi Bahauddin,Mankera,Mansehra,Mastung,Matiari,Matli,Matta,Mehar,Mian Channu,Mianwali,Minchinabad,Mingora,Mir Ali,Miranshah,Mirpur Khas,Mirpur Mathelo,Mithi,Moro,Muridke,Musakhel,Muslim Bagh,Muzaffargarh,Nagar,Nagarparkar,Nankana Sahib,Narowal,Naushahro Feroze,Nawabshah,Noorpur Thal,Nowshera,Nowshera Virkan,Nushki,Oghi,Okara,Orakzai,Ormara,Pabbi,Pakpattan,Pallandri,Panjgur,Pano Aqil,Parachinar,Pasni,Pasrur,Pattoki,Phalia,Phool Nagar,Pind Dadan Khan,Pindi Bhattian,Pindi Gheb,Piplan,Pir Mahal,Pishin,Qambar,Rahim Yar Khan,Raiwind,Rajanpur,Ratodero,Rawalakot,Renala Khurd,Rohri,Rojhan,Sadda,Sadiqabad,Safdarabad,Saidu Sharif,Sakrand,Sambrial,Samundri,Sanghar,Sangla Hill,Sanjawi,Sarai Alamgir,Sehwan,Shabqadar,Shahdadkot,Shahdadpur,Shahkot,Shahpur,Shakargarh,Sharaqpur,Sharda,Sheikhupura,Sherani,Shigar,Shikarpur,Shorkot,Shujabad,Sibi,Sillanwali,Sohawa,Sohbatpur,Sui,Sujawal,Surab,Swabi,Takht Bhai,Talagang,Talhar,Tandlianwala,Tando Adam,Tando Allahyar,Tando Jam,Tando Muhammad Khan,Tangi,Tank,Taunsa,Taxila,Thall,Thatta,Thul,Timergara,Toba Tek Singh,Topi,Torghar,Tump,Turbat,Ubauro,Umerkot,Usta Muhammad,Uthal,Vehari,Wah Cantt,Wana,Washuk,Wazirabad,Yasin,Yazman,Zafarwal,Zhob,Ziarat'.split(',').forEach(c => AREAS[c] = AREAS[c] || []);
 const CITIES = Object.keys(AREAS);
+/* cities close to each other (same list as private.city_groups in the database) */
+const NEAR = 'Islamabad,Rawalpindi,Taxila,Wah Cantt,Hasan Abdal,Murree,Attock,Fateh Jang,Gujar Khan,Kahuta,Kallar Syedan,Haripur|Lahore,Sheikhupura,Kasur,Raiwind,Muridke,Ferozewala,Sharaqpur,Phool Nagar,Kamoke|Karachi,Hub,Thatta,Gharo|Hyderabad,Kotri,Jamshoro,Matiari,Hala,Tando Allahyar,Tando Jam,Tando Muhammad Khan|Faisalabad,Jaranwala,Samundri,Chak Jhumra,Chiniot,Jhang,Gojra,Toba Tek Singh,Sangla Hill,Shahkot,Tandlianwala|Multan,Shujabad,Khanewal,Muzaffargarh,Kabirwala,Lodhran,Jalalpur Pirwala|Peshawar,Nowshera,Charsadda,Mardan,Pabbi,Jamrud,Swabi,Akora Khattak,Jehangira,Takht Bhai,Shabqadar,Topi|Abbottabad,Haripur,Havelian,Mansehra,Balakot|Gujranwala,Kamoke,Wazirabad,Daska,Sialkot,Sambrial,Pasrur,Hafizabad,Nowshera Virkan|Gujrat,Lalamusa,Kharian,Jalalpur Jattan,Wazirabad,Mandi Bahauddin|Jhelum,Dina,Sohawa,Sarai Alamgir,Kharian,Mirpur|Sargodha,Bhalwal,Sillanwali,Shahpur,Khushab,Jauharabad,Kot Momin|Sahiwal,Okara,Chichawatni,Arifwala,Pakpattan,Depalpur,Renala Khurd|Bahawalpur,Lodhran,Ahmadpur East,Yazman,Hasilpur|Rahim Yar Khan,Sadiqabad,Khanpur,Liaquatpur|Sukkur,Rohri,Khairpur,Pano Aqil,Shikarpur,Ghotki|Larkana,Ratodero,Dokri,Qambar,Shahdadkot|Quetta,Pishin,Mastung,Ziarat|Dera Ismail Khan,Tank,Bhakkar,Kulachi,Darya Khan|Dera Ghazi Khan,Taunsa,Muzaffargarh,Kot Addu,Jampur|Mingora,Saidu Sharif,Matta,Kalam,Bahrain,Batkhela,Daggar|Muzaffarabad,Hattian Bala,Balakot|Mirpur,Dadyal,Chakswari,Bhimber,Kotli|Rawalakot,Bagh,Hajira,Pallandri|Gilgit,Danyor,Hunza,Nagar|Skardu,Shigar,Khaplu,Kharmang|Kohat,Hangu,Karak,Thall|Bannu,Lakki Marwat,Karak|Chakwal,Talagang,Kallar Kahar,Choa Saidan Shah|Mirpur Khas,Digri,Kunri,Umerkot|Nawabshah,Sakrand,Moro,Naushahro Feroze|Narowal,Shakargarh,Zafarwal,Pasrur'.split('|').map(g => g.split(','));
+const nearTo = c => [...new Set(NEAR.filter(g => g.includes(c)).flat())].filter(x => x !== c);
+const ALL = 'All Pakistan';
 /* other names people search for */
 const CITY_AKA = { Rawalpindi: 'pindi', 'Dera Ismail Khan': 'di khan dikhan', 'Dera Ghazi Khan': 'dg khan dgkhan', 'Rahim Yar Khan': 'ryk rahimyar', Mingora: 'swat', 'Saidu Sharif': 'swat', Kalam: 'swat', Nawabshah: 'shaheed benazirabad', Mithi: 'tharparkar', 'Mandi Bahauddin': 'mbdin', 'Toba Tek Singh': 'tts', Parachinar: 'kurram', Khar: 'bajaur', Timergara: 'lower dir', Dir: 'upper dir', Daggar: 'buner', Athmuqam: 'neelum', Pallandri: 'sudhnoti', Rawalakot: 'poonch', Turbat: 'kech', Dalbandin: 'chagai', Hub: 'lasbela', Uthal: 'lasbela', Attock: 'attock city campbellpur', 'Wah Cantt': 'wah cantonment', Chilas: 'diamer', Khaplu: 'ghanche', Alpuri: 'shangla', Dassu: 'kohistan', Batkhela: 'malakand', 'Miranshah': 'north waziristan', Wana: 'south waziristan', 'Landi Kotal': 'khyber', Ghalanai: 'mohmand', 'Phool Nagar': 'bhai pheru' };
 const cityKey = t => t.toLowerCase().replace(/[^a-z]/g, '');
@@ -168,7 +172,9 @@ const SAFE_SCENE = () => `<svg class="scene" viewBox="0 0 320 230" aria-hidden="
 </svg>`;
 
 let user = null, profile = null, chan = null, live = null, slideTimer = null, ready = false, installEvt = null;
-let city = store.get('freelo-city'); if (!AREAS[city]) city = 'Islamabad';
+/* '' means all of Pakistan, which is what everybody sees first */
+let city = store.get('freelo-view'); if (!CITIES.includes(city)) city = '';
+const formCity = () => CITIES.includes(profile?.city) ? profile.city : city || 'Islamabad';
 const st = { cat: '', q: '', area: '', sort: 'new', page: 0 };
 
 function toast(msg) { $$('.toast').forEach(t => t.remove()); const t = document.createElement('div'); t.className = 'toast'; t.setAttribute('role', 'status'); t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 3400); }
@@ -253,7 +259,6 @@ $('#me').onclick = () => user ? (location.hash = '#/profile') : login();
 async function loadProfile() {
  if (!user) { profile = null; paintMe(); badges(); return; }
  profile = (await db.rpc('my_profile')).data || null;
- if (profile?.city && AREAS[profile.city] && !store.get('freelo-city')) { city = profile.city; paintCity(); }
  paintMe(); badges(); listen();
  if (profile && !profile.onboarded) setTimeout(welcomeName, 300);
  else setTimeout(teamNotices, 600);
@@ -275,11 +280,11 @@ function welcomeName() {
  const guess = String(user.user_metadata?.given_name || user.user_metadata?.name || '').trim().split(/\s+/)[0].slice(0, 30);
  modal(`<h2>Welcome to Freelo</h2><p class="sub">What should neighbours call you? Only people you share an item with see this name.</p>
   <form id="wf"><label class="f" for="wn">First name</label><input id="wn" required maxlength="30" value="${esc(profile.name && profile.name !== 'Giver' ? profile.name : guess)}" autocomplete="given-name">
-  <label class="f" for="wc">Your city</label><select id="wc">${opts(CITIES, AREAS[profile.city] ? profile.city : city)}</select>
+  <label class="f" for="wc">Your city</label><select id="wc">${opts(CITIES, formCity())}</select>
   <div class="actions"><button class="btn wide">Continue</button></div></form>`);
  $('#wf').onsubmit = async e => {
   e.preventDefault(); const name = $('#wn').value.trim().slice(0, 30); if (!name) return;
-  try { await run(db.from('profiles').update({ name, city: $('#wc').value, onboarded: true }).eq('id', user.id)); dlg.close(); setCity($('#wc').value, true); await loadProfile(); toast('Welcome, ' + name); } catch {}
+  try { await run(db.from('profiles').update({ name, city: $('#wc').value, onboarded: true }).eq('id', user.id)); dlg.close(); await loadProfile(); toast('Welcome, ' + name); } catch {}
  };
 }
 
@@ -358,11 +363,20 @@ function paintInstall() {
 }
 
 /* ---------- city ---------- */
-function paintCity() { $('#cityName').textContent = city; }
-function setCity(c, quiet) { if (!AREAS[c]) return; city = c; store.set('freelo-city', c); st.area = ''; paintCity(); if (!quiet && route().name === 'browse') browse(); if (!quiet && route().name === 'needs') needs(); }
+function paintCity() { $('#cityName').textContent = city || ALL; }
+function setCity(c) { if (c && !CITIES.includes(c)) return; city = c; store.set('freelo-view', c); st.area = ''; paintCity(); if (route().name === 'browse') browse(); if (route().name === 'needs') needs(); }
+/* quick buttons: all Pakistan, then the cities that have posts now */
+async function cityChips(kind) {
+ const { data } = await db.rpc('city_counts'); const el = $('#cc'); if (!el) return;
+ const list = (Array.isArray(data) ? data : []).filter(c => +c[kind] > 0 && CITIES.includes(c.city)).sort((a, b) => +b[kind] - +a[kind]).slice(0, 8);
+ if (city && !list.some(c => c.city === city)) list.unshift({ city, [kind]: 0 });
+ el.innerHTML = `<button type="button" data-cy="" aria-pressed="${!city}">${ALL}</button>` + list.map(c => `<button type="button" data-cy="${esc(c.city)}" aria-pressed="${c.city === city}"><span>${esc(c.city)}</span> <small>${+c[kind]}</small></button>`).join('') + `<button type="button" id="cmore">More cities</button>`;
+ $$('[data-cy]', el).forEach(b => b.onclick = () => setCity(b.dataset.cy));
+ $('#cmore').onclick = () => $('#cityBtn').click();
+}
 $('#cityBtn').onclick = () => {
- sheet(`<h2>Choose your city</h2><p class="sub">You will see free items from this city.</p><input id="cs" type="search" placeholder="Search cities" aria-label="Search cities" maxlength="30" style="margin-top:6px">
-  <div class="citylist" id="cl">${CITIES.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === city}">${esc(c)}</button>`).join('')}</div><p class="sub" id="cno" role="status" hidden>We could not find that name. Try another spelling, or choose the nearest city.</p>`);
+ sheet(`<h2>Choose your city</h2><p class="sub">See posts from all Pakistan, or only one city and places near it.</p><input id="cs" type="search" placeholder="Search cities" aria-label="Search cities" maxlength="30" style="margin-top:6px">
+  <div class="citylist" id="cl"><button type="button" class="allpk" data-c="" aria-pressed="${!city}">${ALL}</button>${CITIES.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === city}">${esc(c)}</button>`).join('')}</div><p class="sub" id="cno" role="status" hidden>We could not find that name. Try another spelling, or choose the nearest city.</p>`);
  $$('[data-c]', dlg).forEach(b => b.onclick = () => { dlg.close(); setCity(b.dataset.c); });
  $('#cs').oninput = e => { const raw = e.target.value.trim(), v = cityKey(raw); let n = 0; $$('[data-c]', dlg).forEach(b => { const c = b.dataset.c; b.hidden = !!raw && !b.textContent.includes(raw) && !(v && (cityKey(c).includes(v) || (CITY_AKA[c] || '').split(' ').concat(CITY_AKA[c] || '').some(a => cityKey(a).startsWith(v)))); if (!b.hidden) n++; }); $('#cno').hidden = n > 0; };
 };
@@ -428,20 +442,23 @@ function browse() {
  view(`<div class="searchbar"><form class="search" id="sf" role="search">${ic('search')}<input id="q" type="search" maxlength="60" placeholder="Search free items" value="${esc(st.q)}" aria-label="Search items" enterkeyhint="search"><button class="btn sm">Search</button></form></div>
  <div class="cats" role="group" aria-label="Category">${['', ...CATS].map(c => `<button type="button" class="cat" data-cat="${esc(c)}" aria-pressed="${st.cat === c}"><span class="ci">${ic(c || 'all')}</span>${c || 'Everything'}</button>`).join('')}</div>
  <div id="instslot"></div>
- <section class="strip" aria-label="Give an item"><div class="mini">${PEOPLE()}</div><div class="txt"><strong>Have something you don't use?</strong><p class="sub" id="gline">Give it to a neighbour in ${esc(city)}. It takes a minute.</p><a class="btn sm" href="#/give">${ic('plus')}Give an item</a></div></section>
- <div class="listhead"><h2>Free in ${esc(city)}</h2><div class="ctl">
-  ${AREAS[city].length ? `<select id="ar" aria-label="Area"><option value="">All areas</option>${opts(AREAS[city], st.area)}</select>` : ''}
+ <section class="strip" aria-label="Give an item"><div class="mini">${PEOPLE()}</div><div class="txt"><strong>Have something you don't use?</strong><p class="sub" id="gline">${city ? `Give it to a neighbour in ${esc(city)}. It takes a minute.` : 'Give it to someone who needs it. It takes a minute.'}</p><a class="btn sm" href="#/give">${ic('plus')}Give an item</a></div></section>
+ <div id="nudge"></div>
+ <section id="asks" class="asks" hidden></section>
+ <div class="listhead"><h2>Free in ${esc(city || 'Pakistan')}</h2><div class="ctl">
+  ${city && AREAS[city].length ? `<select id="ar" aria-label="Area"><option value="">All areas</option>${opts(AREAS[city], st.area)}</select>` : ''}
   <select id="so" aria-label="Sort"><option value="new"${st.sort === 'new' ? ' selected' : ''}>Newest</option><option value="soon"${st.sort === 'soon' ? ' selected' : ''}>Leaving soon</option></select></div></div>
+ <div class="chips citychips" id="cc" role="group" aria-label="City"></div>
  <div id="sitenote"></div>
- <div class="grid" id="list">${'<div class="skel"></div>'.repeat(8)}</div><div class="more" id="more"></div>
+ <div class="grid" id="list">${'<div class="skel"></div>'.repeat(8)}</div><div class="more" id="more"></div><div id="near"></div>
  <a class="needline" href="#/needs">${ic('hand')}<span class="grow"><b id="nl">People near you need things too</b><small>See what neighbours are asking for, or ask for something you need</small></span>${ic('next')}</a>
  <section class="words"><h2 class="t-sec">Words about giving</h2>${sliderHtml()}</section>
  <section style="margin-top:34px"><h2 class="t-sec">How Freelo works</h2><div class="settings">
   <div class="setrow">${ic('camera')}<div class="grow"><b>Post a photo</b><small>Takes a minute and costs nothing</small></div></div>
   <div class="setrow">${ic('heart')}<div class="grow"><b>Neighbours ask</b><small>You choose who gets it, no reasons needed</small></div></div>
   <div class="setrow">${ic('chat')}<div class="grow"><b>Chat and meet</b><small>Agree a public place and hand it over</small></div></div></div></section>`);
- startSlider(); paintInstall(); siteNote();
- db.from('needs').select('id', { count: 'exact', head: true }).eq('status', 'open').eq('city', city).gt('expires_at', new Date().toISOString()).then(({ count }) => { const n = $('#nl'); if (n && count) n.textContent = `${plural(count, 'person', 'people')} in ${city} ${count === 1 ? 'needs' : 'need'} something`; });
+ startSlider(); paintInstall(); siteNote(); cityChips('items'); homeNeeds(); nudges();
+ inCity(db.from('needs').select('id', { count: 'exact', head: true }).eq('status', 'open')).gt('expires_at', new Date().toISOString()).then(({ count }) => { const n = $('#nl'); if (n && count) n.textContent = `${plural(count, 'person', 'people')} in ${city || 'Pakistan'} ${count === 1 ? 'needs' : 'need'} something`; });
  db.rpc('stats').then(({ data }) => { const g = $('#gline'); if (data && g && +data.given >= 10) g.textContent = `${+data.given} things already found a new home. Yours could be next.`; });
  $('#sf').onsubmit = e => { e.preventDefault(); st.q = $('#q').value.trim().slice(0, 60); $('#q').blur(); load(); };
  $('#ar') && ($('#ar').onchange = e => { st.area = e.target.value; load(); });
@@ -449,6 +466,23 @@ function browse() {
  $$('[data-cat]').forEach(b => b.onclick = () => { st.cat = b.dataset.cat; $$('[data-cat]').forEach(x => x.setAttribute('aria-pressed', x === b)); load(); });
  load();
  onboarding();
+}
+const inCity = q => city ? q.eq('city', city) : q;
+/* what people are asking for, shown on the home page */
+async function homeNeeds() {
+ const cols = 'id,title,category,city,area,created_at', base = () => db.from('needs').select(cols).eq('status', 'open').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).limit(10);
+ const near = city ? nearTo(city) : [];
+ const { data } = await (city ? base().in('city', [city, ...near]) : base());
+ const el = $('#asks'); if (!el || !Array.isArray(data) || !data.length) return;
+ el.innerHTML = `<div class="listhead"><h2>People are asking for</h2><a href="#/needs">See all</a></div><div class="askrow">${data.map(n => `<a class="askcard" href="#/need/${+n.id}"><span class="ci">${ic(n.category)}</span><span class="grow"><b class="title">${esc(n.title)}</b><small class="ameta">${esc(n.area)}, ${esc(n.city)}</small></span></a>`).join('')}</div>`;
+ el.hidden = false;
+}
+/* gentle reminders for the signed-in person: people waiting for an answer, and items that fit their needs */
+async function nudges() {
+ if (!user) return;
+ const { data } = await db.rpc('my_nudges'); const el = $('#nudge'); if (!el || !data) return;
+ el.innerHTML = (data.waiting || []).map(w => `<a class="needline nudge" href="#/mine">${ic('clock')}<span class="grow"><b>${plural(+w.n, 'person is', 'people are')} waiting for your answer</b><small class="title">${esc(w.title)}</small></span>${ic('next')}</a>`).join('')
+  + (data.matches || []).map(m => `<a class="needline nudge" href="#/item/${+m.id}">${ic('heart')}<span class="grow"><b>Someone posted what you may need</b><small class="title">${esc(m.title)}</small><small class="ameta">${esc(m.area)}, ${esc(m.city)}</small></span>${ic('next')}</a>`).join('');
 }
 async function siteNote() {
  const { data } = await db.rpc('site_notice');
@@ -459,23 +493,26 @@ async function siteNote() {
 }
 async function load(more = false) {
  st.page = more ? st.page + 1 : 0;
- let q = db.from('items').select('id,title,description,category,area,city,photos,condition,created_at,status').eq('status', 'available').eq('hidden', false).eq('city', city).gt('expires_at', new Date().toISOString())
-  .order(st.sort === 'soon' ? 'expires_at' : 'created_at', { ascending: st.sort === 'soon' }).range(st.page * PAGE, st.page * PAGE + PAGE - 1);
- if (st.cat) q = q.eq('category', st.cat);
- if (st.area) q = q.eq('area', st.area);
+ const base = () => db.from('items').select('id,title,description,category,area,city,photos,condition,created_at,status').eq('status', 'available').eq('hidden', false).gt('expires_at', new Date().toISOString())
+  .order(st.sort === 'soon' ? 'expires_at' : 'created_at', { ascending: st.sort === 'soon' });
  const term = st.q.replace(/[^\p{L}\p{N} -]/gu, ' ').trim();
- if (term) q = q.or(`title.ilike.*${term}*,description.ilike.*${term}*`);
+ const pick = q => { if (st.cat) q = q.eq('category', st.cat); if (term) q = q.or(`title.ilike.*${term}*,description.ilike.*${term}*`); return q; };
+ let q = pick(inCity(base())).range(st.page * PAGE, st.page * PAGE + PAGE - 1);
+ if (st.area) q = q.eq('area', st.area);
+ const here = city, near = !more && city && !st.area ? nearTo(city) : [];
+ if (!more && $('#near')) $('#near').innerHTML = '';
+ if (near.length) pick(base()).in('city', near).limit(12).then(({ data }) => { const n = $('#near'); if (n && city === here && data?.length) n.innerHTML = `<div class="listhead"><h2>Near ${esc(here)}</h2></div><div class="grid">${data.map(i => cardHtml(i, true)).join('')}</div>`; });
  let rows; try { rows = await run(q); } catch { rows = []; }
  const el = $('#list'); if (!el) return;
- const html = rows.map(cardHtml).join('');
- if (more) el.insertAdjacentHTML('beforeend', html); else { stagger(el); el.innerHTML = html || `<div style="grid-column:1/-1">${emptyState('Nothing here yet', term || st.cat || st.area ? 'Try another search, category or area.' : 'Be the first in ' + esc(city) + ' to give something away.', '<a class="btn" href="#/give">Give an item</a>')}</div>`; }
+ const html = rows.map(i => cardHtml(i, !city)).join('');
+ if (more) el.insertAdjacentHTML('beforeend', html); else { stagger(el); el.innerHTML = html || `<div style="grid-column:1/-1">${emptyState('Nothing here yet', term || st.cat || st.area ? 'Try another search, category or area.' : 'Be the first in ' + esc(city || 'Pakistan') + ' to give something away.', '<a class="btn" href="#/give">Give an item</a>')}</div>`; }
  $('#more').innerHTML = rows.length === PAGE ? '<button class="btn line" type="button" id="mb">Show more</button>' : '';
  $('#mb')?.addEventListener('click', () => load(true));
 }
-function cardHtml(i) {
+function cardHtml(i, showCity) {
  const src = photoUrl(i.photos?.[0]);
  return `<a class="card" href="#/item/${+i.id}"><div class="ph">${src ? `<img loading="lazy" alt="" src="${esc(src)}">` : `<span class="noimg">${ic(i.category)}</span>`}${i.status && i.status !== 'available' ? `<span class="state">${esc(i.status)}</span>` : ''}</div>
-  <div class="body"><h3>${esc(i.title)}</h3>${i.description ? `<p class="snip">${esc(i.description)}</p>` : ''}<div class="meta">${ic('pin')}<span>${esc(i.area)}, ${ago(i.created_at)}</span></div></div></a>`;
+  <div class="body"><h3>${esc(i.title)}</h3>${i.description ? `<p class="snip">${esc(i.description)}</p>` : ''}<div class="meta">${ic('pin')}<span>${showCity ? `${esc(i.city)}, ${esc(i.area)}` : `${esc(i.area)}, ${ago(i.created_at)}`}</span></div>${showCity ? `<div class="meta">${ic('clock')}<span>${ago(i.created_at)}</span></div>` : ''}</div></a>`;
 }
 
 /* ---------- item ---------- */
@@ -607,7 +644,7 @@ async function edit(id) {
 function giveForm(old, need = null) {
  if (!needLogin('Sign in to give an item')) return view(emptyState('Sign in to give an item', 'It takes less than a minute.', '<button class="btn" data-act="login" type="button">Sign in</button>'));
  const f = old ? { photos: (old.photos || []).map(p => ({ path: p, url: photoUrl(p) })), title: old.title, desc: old.description || '', cat: old.category, cond: old.condition, city: old.city, area: old.area }
-  : { photos: [], title: need?.title || '', desc: '', cat: CATS.includes(need?.category) ? need.category : '', cond: 'Good', city: AREAS[need?.city] ? need.city : AREAS[profile?.city] ? profile.city : city, area: '' };
+  : { photos: [], title: need?.title || '', desc: '', cat: CATS.includes(need?.category) ? need.category : '', cond: 'Good', city: AREAS[need?.city] ? need.city : formCity(), area: '' };
  const removed = [];
  let step = 0, nudged = false;
  const names = ['Photos', 'About the item', 'Pickup'];
@@ -788,24 +825,28 @@ async function mine() {
 /* ---------- needs: people ask for something, someone who has it offers it ---------- */
 const nst = { cat: '', q: '', page: 0 };
 function needRow(n) {
- return `<a class="row need" href="#/need/${+n.id}"><span class="thumb">${ic(n.category)}</span><div class="grow"><b class="title">${esc(n.title)}</b>${n.details ? `<p class="snip">${esc(n.details)}</p>` : ''}<div class="small">${ic('pin')} ${esc(n.area)}, ${ago(n.created_at)}</div></div>${ic('next')}</a>`;
+ return `<a class="row need" href="#/need/${+n.id}"><span class="thumb">${ic(n.category)}</span><div class="grow"><b class="title">${esc(n.title)}</b>${n.details ? `<p class="snip">${esc(n.details)}</p>` : ''}<div class="small">${ic('pin')} ${esc(n.area)}, ${esc(n.city)}, ${ago(n.created_at)}</div></div>${ic('next')}</a>`;
 }
 function needs() {
- view(`<div class="needtop"><div><h1 class="t-page">Needed in ${esc(city)}</h1><p class="sub">Neighbours are asking for these. If you have one at home, you can make their day.</p></div>
+ view(`<div class="needtop"><div><h1 class="t-page">Needed in ${esc(city || 'Pakistan')}</h1><p class="sub">Neighbours are asking for these. If you have one at home, you can make their day.</p></div>
   <a class="btn" href="#/ask">${ic('plus')}Ask for something</a></div>
  <form class="search" id="nf" role="search">${ic('search')}<input id="nq" type="search" maxlength="60" placeholder="Search needs" value="${esc(nst.q)}" aria-label="Search needs" enterkeyhint="search"><button class="btn sm">Search</button></form>
+ <div class="chips citychips" id="cc" role="group" aria-label="City"></div>
  <div class="listhead" style="margin-top:12px"><select id="nc" aria-label="Category"><option value="">All categories</option>${opts(CATS, nst.cat)}</select></div>
- <div id="nl2">${'<div class="skel" style="aspect-ratio:5/1;margin-bottom:10px"></div>'.repeat(3)}</div><div class="more" id="nm"></div>`);
+ <div id="nl2">${'<div class="skel" style="aspect-ratio:5/1;margin-bottom:10px"></div>'.repeat(3)}</div><div class="more" id="nm"></div><div id="near"></div>`);
  $('#nf').onsubmit = e => { e.preventDefault(); nst.q = $('#nq').value.trim().slice(0, 60); $('#nq').blur(); loadNeeds(); };
  $('#nc').onchange = e => { nst.cat = e.target.value; loadNeeds(); };
- loadNeeds();
+ cityChips('needs'); loadNeeds();
 }
 async function loadNeeds(more = false) {
  nst.page = more ? nst.page + 1 : 0;
- let q = db.from('needs').select(NEED_COLS).eq('status', 'open').eq('city', city).gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false }).range(nst.page * PAGE, nst.page * PAGE + PAGE - 1);
- if (nst.cat) q = q.eq('category', nst.cat);
+ const base = () => db.from('needs').select(NEED_COLS).eq('status', 'open').gt('expires_at', new Date().toISOString()).order('created_at', { ascending: false });
  const term = nst.q.replace(/[^\p{L}\p{N} -]/gu, ' ').trim();
- if (term) q = q.or(`title.ilike.*${term}*,details.ilike.*${term}*`);
+ const pick = q => { if (nst.cat) q = q.eq('category', nst.cat); if (term) q = q.or(`title.ilike.*${term}*,details.ilike.*${term}*`); return q; };
+ const q = pick(inCity(base())).range(nst.page * PAGE, nst.page * PAGE + PAGE - 1);
+ const here = city, near = !more && city ? nearTo(city) : [];
+ if (!more && $('#near')) $('#near').innerHTML = '';
+ if (near.length) pick(base()).in('city', near).limit(12).then(({ data }) => { const n = $('#near'); if (n && city === here && data?.length) n.innerHTML = `<div class="listhead"><h2>Near ${esc(here)}</h2></div>${data.map(needRow).join('')}`; });
  let rows; try { rows = await run(q); } catch { rows = []; }
  const el = $('#nl2'); if (!el) return;
  const html = rows.map(needRow).join('');
@@ -858,7 +899,7 @@ async function ask(id) {
   old = b.data?.mine ? a.data : null;
   if (!old || old.status !== 'open') return view(emptyState('You can not edit this need', 'It is closed, or it is not yours.', '<a class="btn" href="#/needs">See all needs</a>'));
  }
- const f = old ? { title: old.title, desc: old.details || '', cat: old.category, city: old.city, area: old.area } : { title: '', desc: '', cat: '', city: AREAS[profile?.city] ? profile.city : city, area: '' };
+ const f = old ? { title: old.title, desc: old.details || '', cat: old.category, city: old.city, area: old.area } : { title: '', desc: '', cat: '', city: formCity(), area: '' };
  const paint = keep => {
   const list = AREAS[f.city] || [], other = f.area && !list.includes(f.area);
   view(`<div class="form"><h1 class="t-page">${old ? 'Edit your need' : 'What do you need?'}</h1><p class="sub">Your name is not shown. You don't have to say why you need it.</p>
@@ -1005,7 +1046,7 @@ async function prof() {
  const ps = await pushState();
  view(`<div class="me-head"><span class="avatar">${avatarHtml(p.name, p.avatar)}</span><div><h1 class="t-page" style="margin:0">${esc(p.name || 'You')}</h1><div class="sub">${esc(user.email || '')}</div></div></div>
   <form class="settings" id="pf" style="padding:4px 16px 16px"><label class="f" for="n">First name</label><input id="n" maxlength="30" required value="${esc(p.name)}">
-   <label class="f" for="pc">Your city</label><select id="pc">${opts(CITIES, AREAS[p.city] ? p.city : city)}</select>
+   <label class="f" for="pc">Your city</label><select id="pc">${opts(CITIES, formCity())}</select>
    <div class="actions"><button class="btn">Save</button></div></form>
   <div class="settings">
    ${gPhoto ? `<div class="setrow">${ic('user')}<div class="grow"><b>Show my Google photo</b><small>Off by default. Only people you share an item with see it.</small></div><label class="switch"><input type="checkbox" id="sp"${p.show_photo ? ' checked' : ''} aria-label="Show my Google photo"><span></span></label></div>` : ''}
@@ -1021,7 +1062,7 @@ async function prof() {
    <button type="button" class="setrow" id="out" style="width:100%;border:0;background:none;text-align:left;cursor:pointer;font:inherit">${ic('logout')}<div class="grow"><b>Sign out</b></div></button>
   </div>
   <p style="margin:20px 0 30px"><button type="button" class="linkbtn" id="del" style="color:var(--red)">Delete my account</button></p>`);
- $('#pf').onsubmit = async e => { e.preventDefault(); const name = $('#n').value.trim().slice(0, 30); if (!name) return; await run(db.from('profiles').update({ name, city: $('#pc').value, onboarded: true }).eq('id', user.id)); setCity($('#pc').value, true); await loadProfile(); toast('Saved'); prof(); };
+ $('#pf').onsubmit = async e => { e.preventDefault(); const name = $('#n').value.trim().slice(0, 30); if (!name) return; await run(db.from('profiles').update({ name, city: $('#pc').value, onboarded: true }).eq('id', user.id)); await loadProfile(); toast('Saved'); prof(); };
  $('#sp')?.addEventListener('change', async e => { const on = e.target.checked; try { await run(db.from('profiles').update({ show_photo: on, avatar: on ? gPhoto : null }).eq('id', user.id)); await loadProfile(); toast(on ? 'Your photo is shown to people you share with' : 'Your photo is hidden'); prof(); } catch { e.target.checked = !on; } });
  $('#pu')?.addEventListener('change', async e => { if (e.target.checked) { if (!await pushOn()) e.target.checked = false; } else pushOff(); });
  $('#in')?.addEventListener('click', install);

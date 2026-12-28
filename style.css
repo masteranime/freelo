@@ -474,3 +474,16 @@ html[lang=en] .l-en,html[lang=ur] .l-ur{display:none}
 /* v11 */
 .achat .pick{border-inline-start:4px solid var(--green)}
 #as+#pl{margin-top:12px}
+
+/* v12: all Pakistan home */
+.citychips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -16px 12px;padding:2px 16px}.citychips::-webkit-scrollbar{display:none}.citychips:empty{min-height:40px}
+.citychips button{flex:none}.citychips small{color:var(--soft);font-weight:600}
+.citylist .allpk{grid-column:1/-1;font-weight:700}
+.asks .listhead{margin:20px 0 10px}.asks .listhead a{color:var(--green);font-weight:700;font-size:.9rem}
+.askrow{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x proximity;margin:0 -16px;padding:2px 16px 12px;scrollbar-width:none}.askrow::-webkit-scrollbar{display:none}
+.askcard{flex:none;width:min(66vw,240px);scroll-snap-align:start;scroll-margin:16px;display:flex;gap:10px;align-items:center;background:var(--surface);border-radius:var(--r-m);padding:10px 12px;box-shadow:var(--shadow);text-decoration:none;color:var(--ink)}
+.askcard .ci{flex:none;width:40px;height:40px;border-radius:12px;background:var(--tint);color:var(--green);display:grid;place-items:center}.askcard .grow{min-width:0;flex:1}
+.askcard b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.93rem}.askcard small{display:block;color:var(--soft);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nudge{margin:12px 0 0;border-inline-start:4px solid var(--honey,#E9B949)}
+.listhead .ctl{max-width:100%;min-width:0}.listhead .ctl select{min-width:0;max-width:200px;flex:0 1 auto;text-overflow:ellipsis}
+#nf+.citychips{margin-top:14px}

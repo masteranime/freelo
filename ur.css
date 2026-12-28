@@ -59,3 +59,5 @@ html[lang=ur] .skip{left:auto;right:-999px}
 html[lang=ur] .skip:focus{right:8px}
 html[lang=ur] .search{padding:4px 16px 4px 4px}
 html[lang=ur] .chat header .who a,html[lang=ur] .chatrow .line2{white-space:normal;overflow-wrap:anywhere;line-height:1.8}
+html[lang=ur] :is(.askcard .title,.nudge .title){unicode-bidi:plaintext;text-align:right}
+html[lang=ur] .askcard :is(b,small){line-height:2}
