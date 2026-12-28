@@ -523,6 +523,7 @@
 "This need is already closed": "یہ ضرورت پہلے ہی بند ہو چکی ہے",
 "This offer is no longer available": "یہ پیشکش اب دستیاب نہیں",
 "This person already received 5 items this month": "اس شخص کو اس مہینے 5 چیزیں مل چکی ہیں",
+"This person can not receive items right now. Please choose someone else.": "یہ شخص ابھی چیزیں نہیں لے سکتا۔ براہ کرم کسی اور کو چنیں۔",
 "This post is hidden by the Freelo team": "یہ پوسٹ Freelo ٹیم نے چھپائی ہے",
 "You already offered an item. Please wait for their answer.": "آپ ایک چیز پیش کر چکے ہیں۔ ان کے جواب کا انتظار کریں۔",
 "You already received 5 items this month. Please leave this one for someone else.": "آپ کو اس مہینے 5 چیزیں مل چکی ہیں۔ یہ کسی اور کے لیے چھوڑ دیں۔",
