@@ -575,6 +575,8 @@
 "Bahria Town": "بحریہ ٹاؤن",
 "Gulraiz": "گلریز",
 "Adiala Road": "اڈیالہ روڈ",
+"Rawat": "روات",
+"Fauji Foundation Hospital": "فوجی فاؤنڈیشن ہسپتال",
 "Peshawar Road": "پشاور روڈ",
 "Murree Road": "مری روڈ",
 "Raja Bazaar": "راجہ بازار",

@@ -6,8 +6,8 @@ const HOME = location.origin + '/';
 const VAPID = 'BIOV05DXXLaBaTXE_6cRGKOC7Dq408gVJu7GqERNBraj9peSIoEHIKcg2rpYxXLmhWf834vOcM8c0DaNnUMuu7M';
 
 const AREAS = {
- Islamabad: ['F-5','F-6','F-7','F-8','F-10','F-11','G-5','G-6','G-7','G-8','G-9','G-10','G-11','G-13','G-14','G-15','E-7','E-11','I-8','I-9','I-10','I-14','H-8','H-13','D-12','B-17','Bahria Enclave','DHA Phase 2','PWD','Gulberg Greens','Bani Gala','Bhara Kahu','Tarlai','Soan Garden','Media Town'],
- Rawalpindi: ['Saddar','Satellite Town','Westridge','Chaklala Scheme III','Bahria Town','DHA Phase 1','Gulraiz','Adiala Road','Peshawar Road','Murree Road','Raja Bazaar','Commercial Market','Tench Bhatta','Dhoke Kala Khan','Gulistan Colony','Askari','Lalazar'],
+ Islamabad: ['F-5','F-6','F-7','F-8','F-10','F-11','G-5','G-6','G-7','G-8','G-9','G-10','G-11','G-13','G-14','G-15','E-7','E-11','I-8','I-9','I-10','I-14','H-8','H-13','D-12','B-17','Bahria Enclave','DHA Phase 2','PWD','Gulberg Greens','Bani Gala','Bhara Kahu','Tarlai','Soan Garden','Media Town','Rawat'],
+ Rawalpindi: ['Saddar','Satellite Town','Westridge','Chaklala Scheme III','Bahria Town','DHA Phase 1','Gulraiz','Adiala Road','Peshawar Road','Murree Road','Raja Bazaar','Commercial Market','Tench Bhatta','Dhoke Kala Khan','Gulistan Colony','Askari','Lalazar','Rawat','Fauji Foundation Hospital'],
  Lahore: ['DHA','Gulberg','Johar Town','Model Town','Bahria Town','Allama Iqbal Town','Wapda Town','Township','Faisal Town','Garden Town','Cantt','Valencia','Shadman','Samanabad','Walled City','Raiwind Road'],
  Karachi: ['Clifton','DHA','Gulshan-e-Iqbal','Gulistan-e-Johar','North Nazimabad','Nazimabad','PECHS','Bahadurabad','Federal B Area','Saddar','Malir','Korangi','Scheme 33','Bahria Town','Orangi','Lyari'],
  Faisalabad: ['Peoples Colony','Madina Town','Susan Road','Gulberg','D Ground','Jinnah Colony','Satiana Road','Canal Road'],
