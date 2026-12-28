@@ -14,6 +14,7 @@ Plain HTML, CSS and JavaScript with no build step. Supabase does sign-in, the da
 | `js/data.js` | Cities, areas, categories, verses |
 | `js/utils.js`, `js/ui.js` | Escaping, dates, dialogs, messages, page changes |
 | `js/home.js`, `item.js`, `give.js`, `needs.js`, `mine.js`, `chat.js`, `profile.js` | One file for each part of the app |
+| `js/photos.js` | Full-screen photos with zoom |
 | `js/admin.js` | Admin dashboard. The database checks the admin on every call |
 | `js/main.js` | Page routing and start-up |
 | `style.css` | All styles |

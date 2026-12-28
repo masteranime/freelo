@@ -69,8 +69,10 @@ async function item(id) {
   const shareBtn = `<button class="icon-btn" id="share" type="button" aria-label="Share this item">${icon('share')}</button>`;
   view(
     `<div class="item">
-  <div class="gal"><div class="track" id="track">${pics.length ? pics.map((p, n) => `<img alt="${esc(i.title)}, photo ${n + 1}" src="${esc(p)}"${n ? ' loading="lazy"' : ''}>`).join('') : `<div class="noimg">${icon(i.category)}</div>`}</div>
+  <div class="gal"><div class="track" id="track">${pics.length ? pics.map((p, n) => `<img alt="${esc(i.title)}, photo ${n + 1}" src="${esc(p)}" role="button" tabindex="0" data-photo="${n}"${n ? ' loading="lazy"' : ''}>`).join('') : `<div class="noimg">${icon(i.category)}</div>`}</div>
    ${pics.length > 1 ? `<div class="gdots" aria-hidden="true">${pics.map((_, n) => `<i${n ? '' : ' class="on"'}></i>`).join('')}</div>` : ''}
+   ${pics.length > 1 ? `<button class="garrow prev" type="button" aria-label="Previous" hidden>${icon('back')}</button><button class="garrow next" type="button" aria-label="Next">${icon('next')}</button>` : ''}
+   ${pics.length ? `<button class="expand" type="button" aria-label="See the full photo">${icon('expand')}</button>` : ''}
    <button class="icon-btn back" type="button" id="bk" aria-label="Back">${icon('back')}</button></div>
   <div>
    <h1>${esc(i.title)}</h1>
@@ -93,15 +95,33 @@ async function item(id) {
   );
   $('#bk').onclick = () => (history.length > 1 ? history.back() : (location.hash = '#/'));
   const tr = $('#track');
-  if (pics.length > 1)
+  const shown = () => Math.round(tr.scrollLeft / tr.clientWidth);
+  const slideTo = (n, smooth = true) =>
+    tr.scrollTo({ left: n * tr.clientWidth, behavior: smooth && !calm() ? 'smooth' : 'instant' });
+  if (pics.length > 1) {
     tr.addEventListener(
       'scroll',
       () => {
-        const n = Math.round(tr.scrollLeft / tr.clientWidth);
+        const n = shown();
         $$('.gdots i').forEach((d, k) => d.classList.toggle('on', k === n));
+        $('.garrow.prev').hidden = n === 0;
+        $('.garrow.next').hidden = n === pics.length - 1;
       },
       { passive: true },
     );
+    $('.garrow.prev').onclick = () => slideTo(shown() - 1);
+    $('.garrow.next').onclick = () => slideTo(shown() + 1);
+  }
+  const openAt = n => openPhotos(pics, n, i.title, last => slideTo(last, false));
+  $$('[data-photo]').forEach(p => {
+    p.onclick = () => openAt(+p.dataset.photo);
+    p.onkeydown = e => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      openAt(+p.dataset.photo);
+    };
+  });
+  $('.expand')?.addEventListener('click', () => openAt(shown()));
   $('#share').onclick = async () => {
     const url = HOME + '#/item/' + i.id,
       text = `${i.title} is free on Freelo (${i.area}, ${i.city})`;

@@ -115,10 +115,7 @@ async function chat(id) {
         if (im && u) {
           im.src = u;
           im.onload = () => (box.scrollTop = box.scrollHeight);
-          im.onclick = () =>
-            modal(
-              `<img alt="Photo in chat" src="${esc(u)}" style="border-radius:12px;width:100%"><div class="actions"><button class="btn line wide" data-act="close" type="button">Close</button></div>`,
-            );
+          im.onclick = () => openPhotos([u], 0, 'Photo in chat');
         }
       });
     box.scrollTop = box.scrollHeight;

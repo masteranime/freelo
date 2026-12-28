@@ -286,3 +286,8 @@ html[lang='ur'] :is(.askcard .title, .nudge .title) {
 html[lang='ur'] .askcard :is(b, small) {
   line-height: 2;
 }
+
+/* photo arrows point the same way as the swipe */
+html[lang='ur'] :is(.garrow, .varrow) svg.flip {
+  transform: none;
+}

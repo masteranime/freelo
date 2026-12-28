@@ -126,6 +126,7 @@
 "From the Holy Quran": "قرآن پاک سے",
 "From the Hadith": "حدیث شریف سے",
 "Previous": "پچھلا",
+"See the full photo": "پوری تصویر دیکھیں",
 "Search free items": "مفت چیزیں تلاش کریں",
 "Search items": "چیزیں تلاش کریں",
 "Category": "قسم",
