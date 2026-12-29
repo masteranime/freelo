@@ -1,6 +1,8 @@
 # Freelo
 
-Neighbours across Pakistan give away things they no longer use, for free. In English and Urdu.
+Neighbours give away things they no longer use, for free. It started in Pakistan and now works in every country, each with its own cities, colours and words. In English and Urdu.
+
+City lists in `/geo` come from GeoNames (geonames.org, CC BY 4.0). Country settings are in `js/world.js`.
 
 Live: https://freelo-rho.vercel.app
 

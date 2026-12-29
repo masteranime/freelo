@@ -203,7 +203,8 @@ async function adExtra(el) {
   el.innerHTML = `${off.length ? `<div class="sitenote stop">${icon('info')}<span>${off.map(o => o[1]).join(', ')} paused by you. Turn on again in Safety.</span></div>` : ''}
    ${jobs.length ? `<h2 class="t-sec" style="margin-top:20px">Worth a look</h2><div class="settings">${jobs.join('')}</div>` : ''}
    <div class="twocol">${card('Given and needed, by type', pairList(s.cats), 'A long amber bar means people need this. Ask for these items when you share Freelo.')}
-   ${card('Given and needed, by city', pairList(s.cities))}</div>`;
+   ${card('Given and needed, by city', pairList(s.cities))}
+   ${card('People by country', barList((s.lands || []).map(r => ({ label: r.k === '?' ? 'Not chosen yet' : landName(r.k), n: r.people, note: `${plural(+r.items, 'item', 'items')}, ${plural(+r.needs, 'need', 'needs')}` }))))}</div>`;
   wireHist(el);
   wirePeople(el);
 }
@@ -317,7 +318,7 @@ async function showPerson(id) {
     `<div class="cityrow"><a href="#/${kind}/${+x.id}" data-act="close" class="cut">${esc(x.title)}</a><span class="small">${x.hidden ? 'hidden' : esc(x.status)}, ${ago(x.created_at)}</span></div>`;
   sheet(`<div class="me-head" style="margin:4px 0"><span class="avatar">${initial(p.name)}</span><div class="grow" style="min-width:0"><h2 style="margin:0">${esc(p.name)}</h2><div class="small cut">${esc(p.email)}</div></div></div>
    <div class="pills">${p.is_admin ? '<span class="pill">Admin</span>' : ''}${p.blocked ? '<span class="pill no">Blocked</span>' : ''}<span class="pill done">${p.google ? 'Google account' : 'Email sign-in'}</span>${p.alerts ? '<span class="pill done">Alerts on</span>' : ''}</div>
-   <p class="small">${p.city ? esc(p.city) + '. ' : ''}Joined ${ago(p.joined)}${p.seen ? ', last sign-in ' + ago(p.seen) : ''}.</p>
+   <p class="small">${p.city ? esc(p.city) + (p.country ? ', ' + esc(landName(p.country)) : '') + '. ' : ''}Joined ${ago(p.joined)}${p.seen ? ', last sign-in ' + ago(p.seen) : ''}.</p>
    <div class="stats mini">${[
      [p.got30, 'got in 30 days'],
      [p.got, 'got in total'],
@@ -369,12 +370,13 @@ function morePost(kind, p, after) {
   });
   $('#mp4').onclick = () => showPerson(p.uid);
 }
-function editPost(kind, p, after) {
+async function editPost(kind, p, after) {
+  await loadCities(p.country || 'PK');
   sheet(`<h2>Correct this post</h2><p class="sub">Fix a wrong category, city or spelling. The person is told.</p><form id="ep">
    <label class="f" for="e1">Title</label><input id="e1" required minlength="3" maxlength="80" value="${esc(p.title)}">
    <label class="f" for="e2">Details</label><textarea id="e2" rows="3" maxlength="800">${esc(p.body || '')}</textarea>
    <label class="f" for="e3">Category</label><select id="e3">${opts(CATS, p.category)}</select>
-   <label class="f" for="e4">City</label><select id="e4">${opts(CITIES, p.city)}</select>
+   <label class="f" for="e4">City</label>${cityField('e4', p.city, p.country || 'PK')}
    <label class="f" for="e5">Area</label><input id="e5" required minlength="2" maxlength="60" value="${esc(p.area)}">
    <label class="f" for="e6">Reason (optional, the person sees it)</label><input id="e6" maxlength="200">
    <div class="actions"><button class="btn">Save</button><button type="button" class="btn line" data-act="close">Cancel</button></div></form>`);
@@ -387,7 +389,7 @@ function editPost(kind, p, after) {
       title: v(1),
       body: v(2),
       category: v(3),
-      city: v(4),
+      city: townName(v(4), p.country || 'PK'),
       area: v(5),
       reason: v(6) || null,
     };

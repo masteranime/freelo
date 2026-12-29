@@ -10,7 +10,7 @@ function onboarding() {
     [
       PEOPLE(),
       'Give what you don\u2019t use',
-      'Neighbours across Pakistan pass on things they no longer need. Everything is free.',
+      `Neighbours across ${esc(landThe())} pass on things they no longer need. Everything is free.`,
     ],
     [
       CHAT_SCENE(),
@@ -69,26 +69,30 @@ function onboarding() {
 
 // Quran and Hadith slider (kept quiet: nothing animates above or around it)
 function sliderHtml() {
-  return `<section class="slider" aria-roledescription="carousel" aria-label="Words about giving" id="slider">
-  <div class="slides" id="slides">${SLIDES.map(
-    (
-      s,
-      n,
-    ) => `<div class="slide" role="group" aria-roledescription="slide" aria-label="${n + 1} of ${SLIDES.length}"${n ? ' aria-hidden="true"' : ''}>
-   <div class="kind">${s.kind === 'Quran' ? 'From the Holy Quran' : 'From the Hadith'}</div>
-   ${s.ar ? `<div class="ar" lang="ar">${s.ar}</div>` : ''}<p class="mean">${esc(s.mean)}</p><div class="ref">${esc(s.ref)}</div></div>`,
-  ).join('')}</div>
-  <div class="ctl"><div class="dots">${SLIDES.map((_, n) => `<button type="button" data-go="${n}" aria-label="Show ${n + 1}"${n ? '' : ' aria-current="true"'}></button>`).join('')}</div>
+  const words = givingWords();
+  return `<section class="slider${faith() ? '' : ' plain'}" aria-roledescription="carousel" aria-label="Words about giving" id="slider">
+  <div class="slides" id="slides">${words
+    .map(
+      (
+        s,
+        n,
+      ) => `<div class="slide" role="group" aria-roledescription="slide" aria-label="${n + 1} of ${words.length}"${n ? ' aria-hidden="true"' : ''}>
+   ${s.kind ? `<div class="kind">${s.kind === 'Quran' ? 'From the Holy Quran' : 'From the Hadith'}</div>` : ''}
+   ${s.ar ? `<div class="ar" lang="ar">${s.ar}</div>` : ''}<p class="mean">${esc(s.mean)}</p>${s.ref ? `<div class="ref">${esc(s.ref)}</div>` : ''}</div>`,
+    )
+    .join('')}</div>
+  <div class="ctl"><div class="dots">${words.map((_, n) => `<button type="button" data-go="${n}" aria-label="Show ${n + 1}"${n ? '' : ' aria-current="true"'}></button>`).join('')}</div>
    <button class="arrow" type="button" data-step="-1" aria-label="Previous">${icon('back')}</button><button class="arrow" type="button" data-step="1" aria-label="Next">${icon('next')}</button></div></section>`;
 }
 function startSlider() {
   const box = $('#slider');
   if (!box) return;
-  let i = Math.floor(Date.now() / 864e5) % SLIDES.length,
+  const total = givingWords().length;
+  let i = Math.floor(Date.now() / 864e5) % total,
     paused = false;
   const show = n => {
     if (!box.isConnected) return;
-    i = (n + SLIDES.length) % SLIDES.length;
+    i = (n + total) % total;
     $('#slides').style.transform = `translateX(-${i * 100}%)`;
     const cur = $$('.slide', box)[i];
     if (cur) $('#slides').style.height = cur.offsetHeight + 'px';
@@ -134,8 +138,8 @@ function browse() {
  <section class="strip" aria-label="Give an item"><div class="mini">${PEOPLE()}</div><div class="txt"><strong>Have something you don't use?</strong><p class="sub" id="gline">${city ? `Give it to a neighbour in ${esc(city)}. It takes a minute.` : 'Give it to someone who needs it. It takes a minute.'}</p><a class="btn sm" href="#/give">${icon('plus')}Give an item</a></div></section>
  <div id="nudge"></div>
  <section id="asks" class="asks" hidden></section>
- <div class="listhead"><h2>Free in ${esc(city || 'Pakistan')}</h2><div class="ctl">
-  ${city && AREAS[city].length ? `<select id="ar" aria-label="Area"><option value="">All areas</option>${opts(AREAS[city], filters.area)}</select>` : ''}
+ <div class="listhead"><h2>Free in ${esc(city || landThe())}</h2><div class="ctl">
+  ${city && areasOf(city).length ? `<select id="ar" aria-label="Area"><option value="">All areas</option>${opts(areasOf(city), filters.area)}</select>` : ''}
   <select id="so" aria-label="Sort"><option value="new"${filters.sort === 'new' ? ' selected' : ''}>Newest</option><option value="soon"${filters.sort === 'soon' ? ' selected' : ''}>Leaving soon</option></select></div></div>
  <div class="chips citychips" id="cc" role="group" aria-label="City"></div>
  <div id="sitenote"></div>
@@ -157,7 +161,7 @@ function browse() {
     .then(({ count }) => {
       const n = $('#nl');
       if (n && count)
-        n.textContent = `${plural(count, 'person', 'people')} in ${city || 'Pakistan'} ${count === 1 ? 'needs' : 'need'} something`;
+        n.textContent = `${plural(count, 'person', 'people')} in ${city || landThe()} ${count === 1 ? 'needs' : 'need'} something`;
     });
   db.rpc('stats').then(({ data }) => {
     const g = $('#gline');
@@ -190,7 +194,8 @@ function browse() {
   load();
   onboarding();
 }
-const inCity = q => (city ? q.eq('city', city) : q);
+const inLand = q => q.eq('country', land);
+const inCity = q => (city ? inLand(q).eq('city', city) : inLand(q));
 // what people are asking for, shown on the home page
 async function homeNeeds() {
   const cols = 'id,title,category,city,area,created_at',
@@ -203,7 +208,7 @@ async function homeNeeds() {
         .order('created_at', { ascending: false })
         .limit(10);
   const near = city ? nearTo(city) : [];
-  const { data } = await (city ? base().in('city', [city, ...near]) : base());
+  const { data } = await (city ? inLand(base()).in('city', [city, ...near]) : inLand(base()));
   const el = $('#asks');
   if (!el || !Array.isArray(data) || !data.length) return;
   el.innerHTML = `<div class="listhead"><h2>People are asking for</h2><a href="#/needs">See all</a></div><div class="askrow">${data.map(n => `<a class="askcard" href="#/need/${+n.id}"><span class="ci">${icon(n.category)}</span><span class="grow"><b class="title">${esc(n.title)}</b><small class="ameta">${esc(n.area)}, ${esc(n.city)}</small></span></a>`).join('')}</div>`;
@@ -268,7 +273,7 @@ async function load(more = false) {
     near = !more && city && !filters.area ? nearTo(city) : [];
   if (!more && $('#near')) $('#near').innerHTML = '';
   if (near.length)
-    pick(base())
+    pick(inLand(base()))
       .in('city', near)
       .limit(12)
       .then(({ data }) => {
@@ -289,7 +294,8 @@ async function load(more = false) {
   else {
     el.innerHTML =
       html ||
-      `<div style="grid-column:1/-1">${emptyState('Nothing here yet', term || filters.cat || filters.area ? 'Try another search, category or area.' : 'Be the first in ' + esc(city || 'Pakistan') + ' to give something away.', '<a class="btn" href="#/give">Give an item</a>')}</div>`;
+      `<div style="grid-column:1/-1">${emptyState('Nothing here yet', term || filters.cat || filters.area ? 'Try another search, category or area.' : 'Be the first in ' + esc(city || landThe()) + ' to give something away.', '<a class="btn" href="#/give">Give an item</a>')}<div id="lands"></div></div>`;
+    if (!html && !city && !term && !filters.cat) busyLands();
   }
   $('#more').innerHTML =
     rows.length === PAGE ? '<button class="btn line" type="button" id="mb">Show more</button>' : '';

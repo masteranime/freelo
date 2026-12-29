@@ -1,17 +1,24 @@
 // Pages with fixed text.
 'use strict';
 function why() {
+  if (!faith()) return whyPlain();
   view(`<article class="prose"><h1 class="t-page">Why we give</h1>
  <p>Freelo is built on a simple idea from our faith and our culture: what you don't use can change someone's day. These words from the Holy Quran and the Hadith remind us why giving matters, and how to give with respect.</p>
  ${SLIDES.map(s => `<aside class="ayah"><div class="small" style="font-weight:700">${s.kind === 'Quran' ? 'From the Holy Quran' : 'From the Hadith'}</div>${s.ar ? `<div class="ar" lang="ar">${s.ar}</div>` : ''}<p style="margin:0">${esc(s.mean)}</p><div class="ref">${esc(s.ref)}</div></aside>`).join('')}
  <p class="small">English meanings are simple explanations, not word-for-word translations. Please check with a scholar for detailed understanding.</p>
  <p><a class="btn" href="#/give">Give an item</a></p></article>`);
 }
+function whyPlain() {
+  view(`<article class="prose"><h1 class="t-page">Why we give</h1>
+ <p>Freelo is built on a simple idea: what you don't use can change someone's day. It saves a neighbour some money, it keeps good things out of the bin, and it helps people on the same street know each other.</p>
+ ${PLAIN_WORDS.map(s => `<aside class="ayah plain"><p style="margin:0">${esc(s.mean)}</p></aside>`).join('')}
+ <p><a class="btn" href="#/give">Give an item</a></p></article>`);
+}
 function rules() {
   view(`<article class="prose"><h1 class="t-page">Rules and safety</h1>
  <h2>How Freelo works</h2><ul><li>Everything on Freelo is free. Posts asking for money are removed, also in the Needs tab.</li><li>People ask for an item. The giver chooses one person, and a chat opens between them.</li><li>If you can't find what you need, ask for it in the Needs tab. Someone who has it can offer it to you. You see the item first, and a chat opens only if you say yes.</li><li>Nobody has to explain why they need something.</li><li>Each person can receive up to 5 items a month, so things reach more people.</li><li>Posts are hidden after 30 days unless the giver shows them again.</li></ul>
- <h2>Not allowed</h2><p>Medicines, drugs, tobacco, alcohol, weapons and fireworks, ID cards, SIMs and bank cards, stolen, fake or pirated items, wild animals, and anything illegal in Pakistan.</p>
- <h2>For givers</h2><ul><li>Be honest about defects. Never give anything unsafe.</li><li>Don't share your home address in the post. Agree on a public place in the chat.</li><li>Give with respect. Don't photograph people or post about them. The Quran teaches us not to ruin charity by reminding people of it or hurting them (Al-Baqarah 2:264).</li></ul>
+ <h2>Not allowed</h2><p>Medicines, drugs, tobacco, alcohol, weapons and fireworks, ID cards, SIMs and bank cards, stolen, fake or pirated items, wild animals, and anything illegal in ${esc(landThe())}.</p>
+ <h2>For givers</h2><ul><li>Be honest about defects. Never give anything unsafe.</li><li>Don't share your home address in the post. Agree on a public place in the chat.</li><li>Give with respect. Don't photograph people or post about them. ${faith() ? 'The Quran teaches us not to ruin charity by reminding people of it or hurting them (Al-Baqarah 2:264).' : 'Never remind someone of what you gave them.'}</li></ul>
  <h2>For receivers</h2><ul><li>Items are given as they are, with no guarantee from Freelo or the giver. Check every item yourself, especially electronics, appliances, baby items and food.</li><li>Only ask for what you really need, and come on time.</li><li>Cancel your request if you no longer need it, so someone else can get it.</li></ul>
  <h2>Staying safe</h2><ul><li>You can report any post or person. The Freelo team checks every report, and can read a chat only when someone in it reports it.</li><li>Meet in a public place in daylight and bring someone with you.</li><li>Never send money, even for "delivery". Report anyone who asks.</li><li>Your photo is hidden unless you turn it on. You can block anyone from the chat.</li><li>Only share a meeting point when you are at a public place, never your home.</li></ul>
  <p>Read our <a href="/privacy.html">privacy policy</a>.</p>

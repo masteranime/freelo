@@ -11,15 +11,20 @@ async function prof() {
     );
   const p = profile || {},
     gPhoto = safeImg(user.user_metadata?.avatar_url || user.user_metadata?.picture);
+  const own = isLand(p.country) ? p.country : land;
+  await loadCities(own);
   const ps = await pushState();
+  if (route().name !== 'profile') return; // the person already opened another page
   view(`<div class="me-head"><span class="avatar">${avatarHtml(p.name, p.avatar)}</span><div><h1 class="t-page" style="margin:0">${esc(p.name || 'You')}</h1><div class="sub">${esc(user.email || '')}</div></div></div>
   <form class="settings" id="pf" style="padding:4px 16px 16px"><label class="f" for="n">First name</label><input id="n" maxlength="30" required value="${esc(p.name)}">
-   <label class="f" for="pc">Your city</label><select id="pc">${opts(CITIES, formCity())}</select>
+   <label class="f" for="pl">Country</label>${landField('pl', own)}
+   <label class="f" for="pc">Your city</label><div id="pcb">${cityField('pc', own === land ? (p.country === land && p.city) || formCity() : p.city || '', own)}</div>
    <div class="actions"><button class="btn">Save</button></div></form>
   <div class="settings">
    ${gPhoto ? `<div class="setrow">${icon('user')}<div class="grow"><b>Show my Google photo</b><small>Off by default. Only people you share an item with see it.</small></div><label class="switch"><input type="checkbox" id="sp"${p.show_photo ? ' checked' : ''} aria-label="Show my Google photo"><span></span></label></div>` : ''}
    ${ps !== 'no' ? `<div class="setrow">${icon('bell')}<div class="grow"><b>Alerts</b><small>When someone asks, chooses you, or sends a message</small></div><label class="switch"><input type="checkbox" id="pu"${ps === 'on' ? ' checked' : ''} aria-label="Alerts"><span></span></label></div>` : ''}
    ${canInstall() ? `<button type="button" class="setrow" id="in" style="width:100%;border:0;background:none;text-align:left;cursor:pointer;font:inherit">${icon('download')}<div class="grow"><b>Add Freelo to your phone</b><small>Opens like an app from your Home Screen</small></div>${icon('next')}</button>` : ''}
+   <div class="setrow">${icon('book')}<div class="grow"><b>Show Quran and Hadith</b><small>Words about giving on the home page. On this phone only.</small></div><label class="switch"><input type="checkbox" id="fa"${faith() ? ' checked' : ''} aria-label="Show Quran and Hadith"><span></span></label></div>
    <button type="button" class="setrow" id="bl" style="width:100%;border:0;background:none;text-align:left;cursor:pointer;font:inherit">${icon('block')}<div class="grow"><b>Blocked people</b><small>See or unblock</small></div>${icon('next')}</button>
    ${p.is_admin ? `<a class="setrow" href="#/admin">${icon('shield')}<div class="grow"><b>Admin dashboard</b><small>Posts, needs, people and reports</small></div>${+badgeData.reports ? `<span class="count">${+badgeData.reports}</span>` : ''}${icon('next')}</a>` : ''}
   </div>
@@ -30,18 +35,22 @@ async function prof() {
    <button type="button" class="setrow" id="out" style="width:100%;border:0;background:none;text-align:left;cursor:pointer;font:inherit">${icon('logout')}<div class="grow"><b>Sign out</b></div></button>
   </div>
   <p style="margin:20px 0 30px"><button type="button" class="linkbtn" id="del" style="color:var(--red)">Delete my account</button></p>`);
+  cityFollowsLand('pl', 'pc');
+  $('#fa').onchange = e => {
+    store.set('freelo-faith', e.target.checked ? 'on' : 'off');
+    toast('Saved');
+  };
   $('#pf').onsubmit = async e => {
     e.preventDefault();
-    const name = $('#n').value.trim().slice(0, 30);
+    const name = $('#n').value.trim().slice(0, 30),
+      country = $('#pl').value,
+      town = townName($('#pc').value, country);
     if (!name) return;
-    await run(
-      db
-        .from('profiles')
-        .update({ name, city: $('#pc').value, onboarded: true })
-        .eq('id', user.id),
-    );
+    if (town.length < 2) return toast('Please write your city or town');
+    await run(db.from('profiles').update({ name, country, city: town, onboarded: true }).eq('id', user.id));
     await loadProfile();
     toast('Saved');
+    if (country !== own) await chooseLand(country);
     prof();
   };
   $('#sp')?.addEventListener('change', async e => {

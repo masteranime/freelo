@@ -15,7 +15,7 @@ async function squash(file) {
   }
   throw new Error('Photo is too big, try another one');
 }
-const NEED_COLS = 'id,title,details,category,city,area,status,created_at,expires_at';
+const NEED_COLS = 'id,title,details,category,country,city,area,status,created_at,expires_at';
 async function give(needId) {
   if (!needId || !user) return giveForm(null);
   const { data: n } = await db.from('needs').select(NEED_COLS).eq('id', needId).maybeSingle();
@@ -27,6 +27,7 @@ async function give(needId) {
         '<a class="btn" href="#/needs">See other needs</a>',
       ),
     );
+  await loadCities(n.country);
   giveForm(null, n);
 }
 async function edit(id) {
@@ -52,6 +53,7 @@ async function edit(id) {
         '<a class="btn" href="#/mine">My stuff</a>',
       ),
     );
+  await loadCities(i.country);
   giveForm(i);
 }
 function giveForm(old, need = null) {
@@ -70,6 +72,7 @@ function giveForm(old, need = null) {
         desc: old.description || '',
         cat: old.category,
         cond: old.condition,
+        country: old.country,
         city: old.city,
         area: old.area,
       }
@@ -79,7 +82,8 @@ function giveForm(old, need = null) {
         desc: '',
         cat: CATS.includes(need?.category) ? need.category : '',
         cond: 'Good',
-        city: AREAS[need?.city] ? need.city : formCity(),
+        country: need?.country || land,
+        city: need && (need.country !== 'PK' || AREAS[need.city]) ? need.city : formCity(),
         area: '',
       };
   const removed = [];
@@ -164,10 +168,10 @@ function giveForm(old, need = null) {
       );
     }
     if (step === 2) {
-      const list = AREAS[f.city] || [],
+      const list = areasOf(f.city, f.country),
         other = f.area && !list.includes(f.area);
       s.innerHTML = `<h1 class="t-page">Where is the pickup?</h1><p class="sub">Only the area is shown. You agree the exact public place in the chat.</p>
-    <label class="f" for="ci">City</label><select id="ci">${opts(CITIES, f.city)}</select>
+    <label class="f" for="ci">City</label>${cityField('ci', f.city, f.country)}
     <label class="f" for="a">Area or sector</label>${list.length ? `<select id="a"><option value="">Choose your area</option>${opts(list, other ? '' : f.area)}<option value="__other"${other ? ' selected' : ''}>Other area</option></select>` : ''}
     <input id="ao" maxlength="60" placeholder="Type your area" value="${esc(other || !list.length ? f.area : '')}"${list.length && !other ? ' hidden' : ''} style="margin-top:8px" aria-label="Your area">
     <div class="preview" aria-label="Preview">${cardHtml({
@@ -182,11 +186,13 @@ function giveForm(old, need = null) {
       .replace('<a class="card" href="#/item/0">', '<div class="card" aria-hidden="true">')
       .replace(/<\/a>$/, '</div>')}</div>
     <label class="check"><input type="checkbox" id="ok"${old ? ' checked' : ''}> This item is mine, it is legal and safe, and I am giving it free with no conditions.</label>`;
-      $('#ci').onchange = e => {
-        f.city = e.target.value;
-        f.area = '';
-        paint();
-      };
+      if (f.country !== 'PK') $('#ci').oninput = e => (f.city = e.target.value);
+      else
+        $('#ci').onchange = e => {
+          f.city = e.target.value;
+          f.area = '';
+          paint();
+        };
       $('#a')?.addEventListener('change', e => {
         const v = e.target.value;
         $('#ao').hidden = v !== '__other';
@@ -219,6 +225,8 @@ function giveForm(old, need = null) {
         step++;
         return paint();
       }
+      if (f.country !== 'PK') f.city = townName(f.city, f.country);
+      if (f.city.length < 2) return toast('Please write your city or town');
       if (!f.area || f.area.length < 2) return toast('Please choose or type your area');
       if (!$('#ok').checked) return toast('Please confirm the item is yours and safe to give');
       submit();
@@ -247,6 +255,7 @@ function giveForm(old, need = null) {
         condition: f.cond,
         city: f.city,
         area: f.area.slice(0, 60),
+        ...spotRow(f.city, f.country),
         photos: paths,
       };
       if (old) {

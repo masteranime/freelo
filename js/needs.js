@@ -2,10 +2,10 @@
 'use strict';
 const needFilters = { cat: '', q: '', page: 0 };
 function needRow(n) {
-  return `<a class="row need" href="#/need/${+n.id}"><span class="thumb">${icon(n.category)}</span><div class="grow"><b class="title">${esc(n.title)}</b>${n.details ? `<p class="snip">${esc(n.details)}</p>` : ''}<div class="small">${icon('pin')} ${esc(n.area)}, ${esc(n.city)}, ${ago(n.created_at)}</div></div>${icon('next')}</a>`;
+  return `<a class="row need" href="#/need/${+n.id}"><span class="thumb">${icon(n.category)}</span><div class="grow"><b class="title">${esc(n.title)}</b>${n.details ? `<p class="snip">${esc(n.details)}</p>` : ''}<div class="small">${icon('pin')} ${esc(placeText(n))}, ${ago(n.created_at)}</div></div>${icon('next')}</a>`;
 }
 function needs() {
-  view(`<div class="needtop"><div><h1 class="t-page">Needed in ${esc(city || 'Pakistan')}</h1><p class="sub">Neighbours are asking for these. If you have one at home, you can make their day.</p></div>
+  view(`<div class="needtop"><div><h1 class="t-page">Needed in ${esc(city || landThe())}</h1><p class="sub">Neighbours are asking for these. If you have one at home, you can make their day.</p></div>
   <a class="btn" href="#/ask">${icon('plus')}Ask for something</a></div>
  <form class="search" id="nf" role="search">${icon('search')}<input id="nq" type="search" maxlength="60" placeholder="Search needs" value="${esc(needFilters.q)}" aria-label="Search needs" enterkeyhint="search"><button class="btn sm">Search</button></form>
  <div class="chips citychips" id="cc" role="group" aria-label="City"></div>
@@ -44,7 +44,7 @@ async function loadNeeds(more = false) {
     near = !more && city ? nearTo(city) : [];
   if (!more && $('#near')) $('#near').innerHTML = '';
   if (near.length)
-    pick(base())
+    pick(inLand(base()))
       .in('city', near)
       .limit(12)
       .then(({ data }) => {
@@ -96,7 +96,7 @@ async function need(id) {
     open = n.status === 'open' && new Date(n.expires_at) > new Date();
   const ST = {
     matched: 'Someone already has this and is giving it.',
-    met: 'This need was met. Alhamdulillah.',
+    met: faith() ? 'This need was met. Alhamdulillah.' : 'This need was met. Thank you.',
     closed: 'This need is closed.',
   };
   const action = mine
@@ -107,7 +107,7 @@ async function need(id) {
   view(
     `<div class="form needpage"><a class="linkbtn backlink" href="#/needs">${icon('back')}All needs</a>
   <div class="needhead"><span class="ci">${icon(n.category)}</span><div><div class="small">Someone needs</div><h1>${esc(n.title)}</h1></div></div>
-  <div class="where"><span>${icon('pin')}${esc(n.area)}, ${esc(n.city)}</span><span>${icon('clock')}${ago(n.created_at)}</span><span>${icon('tag')}${esc(n.category)}</span></div>
+  <div class="where"><span>${icon('pin')}${esc(placeText(n))}</span><span>${icon('clock')}${ago(n.created_at)}</span><span>${icon('tag')}${esc(n.category)}</span></div>
   ${n.details ? `<h2 class="t-sec" style="margin:16px 0 0">Details</h2><p class="desc">${esc(n.details)}</p>` : ''}
   ${card && !mine ? `<div class="trust"><span class="badge">${icon(card.google ? 'verified' : 'user')}</span><div><div class="t1">About this person</div><div class="t2">${trustHtml(card, 'asker')}</div></div></div>` : ''}
   ${mine ? `<div class="status">This is your need. ${open ? 'We will tell you when someone has it.' : ST[n.status] || 'It is hidden because 30 days passed.'}</div>` : open ? '' : `<div class="status no">${ST[n.status] || 'This need has expired.'}</div>`}
@@ -123,7 +123,7 @@ async function need(id) {
   $('#share').onclick = () =>
     shareIt(
       'Share this need',
-      `Someone in ${n.area}, ${n.city} needs: ${n.title}. Do you have one at home?`,
+      `Someone in ${placeText(n)} needs: ${n.title}. Do you have one at home?`,
       HOME + '#/need/' + n.id,
     );
   $('#rep')?.addEventListener('click', () => report({ need_id: n.id }, 'need'));
@@ -195,17 +195,25 @@ async function ask(id) {
       );
   }
   const f = old
-    ? { title: old.title, desc: old.details || '', cat: old.category, city: old.city, area: old.area }
-    : { title: '', desc: '', cat: '', city: formCity(), area: '' };
+    ? {
+        title: old.title,
+        desc: old.details || '',
+        cat: old.category,
+        country: old.country,
+        city: old.city,
+        area: old.area,
+      }
+    : { title: '', desc: '', cat: '', country: land, city: formCity(), area: '' };
+  await loadCities(f.country);
   const paint = keep => {
-    const list = AREAS[f.city] || [],
+    const list = areasOf(f.city, f.country),
       other = f.area && !list.includes(f.area);
     view(
       `<div class="form"><h1 class="t-page">${old ? 'Edit your need' : 'What do you need?'}</h1><p class="sub">Your name is not shown. You don't have to say why you need it.</p>
    <label class="f" for="t">I need</label><input id="t" maxlength="80" placeholder="For example: room heater" value="${esc(f.title)}">
    <label class="f" for="d">Details (optional)</label><textarea id="d" rows="3" maxlength="800" placeholder="Size, type, or when you need it. Do not write your home address or phone number.">${esc(f.desc)}</textarea>
    <label class="f">Category</label><div class="catgrid" id="cg">${CATS.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${f.cat === c}">${icon(c)}${esc(c)}</button>`).join('')}</div>
-   <label class="f" for="ci">City</label><select id="ci">${opts(CITIES, f.city)}</select>
+   <label class="f" for="ci">City</label>${cityField('ci', f.city, f.country)}
    <label class="f" for="a">Area or sector</label>${list.length ? `<select id="a"><option value="">Choose your area</option>${opts(list, other ? '' : f.area)}<option value="__other"${other ? ' selected' : ''}>Other area</option></select>` : ''}
    <input id="ao" maxlength="60" placeholder="Type your area" value="${esc(other || !list.length ? f.area : '')}"${list.length && !other ? ' hidden' : ''} style="margin-top:8px" aria-label="Your area">
    <div class="note"><b>Please remember:</b> ask for things, not money. No medicines, weapons, SIMs or documents. You can have 5 open needs at one time.</div></div>
@@ -221,11 +229,13 @@ async function ask(id) {
           $$('#cg button').forEach(x => x.setAttribute('aria-pressed', x === b));
         }),
     );
-    $('#ci').onchange = e => {
-      f.city = e.target.value;
-      f.area = '';
-      paint(true);
-    };
+    if (f.country !== 'PK') $('#ci').oninput = e => (f.city = e.target.value);
+    else
+      $('#ci').onchange = e => {
+        f.city = e.target.value;
+        f.area = '';
+        paint(true);
+      };
     $('#a')?.addEventListener('change', e => {
       const v = e.target.value;
       $('#ao').hidden = v !== '__other';
@@ -241,9 +251,18 @@ async function ask(id) {
         return toast('Please write what you need');
       }
       if (!f.cat) return toast('Please choose a category');
+      if (f.country !== 'PK') f.city = townName(f.city, f.country);
+      if (f.city.length < 2) return toast('Please write your city or town');
       if (!f.area || f.area.length < 2) return toast('Please choose or type your area');
       b.disabled = true;
-      const row = { title, details: f.desc.trim() || null, category: f.cat, city: f.city, area: f.area.slice(0, 60) };
+      const row = {
+        title,
+        details: f.desc.trim() || null,
+        category: f.cat,
+        city: f.city,
+        area: f.area.slice(0, 60),
+        ...spotRow(f.city, f.country),
+      };
       try {
         if (old) {
           await run(db.from('needs').update(row).eq('id', old.id));

@@ -201,7 +201,7 @@ async function mine() {
     if (!(await confirmBox('Mark as given?', 'Only do this after the item was picked up.', 'Yes, it was picked up')))
       return;
     await run(db.from('items').update({ status: 'given' }).eq('id', id));
-    toast('Marked as given. Every act of goodness is charity.');
+    toast(givenWords());
     celebrate();
     again();
   };

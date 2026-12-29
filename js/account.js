@@ -44,6 +44,7 @@ async function loadProfile() {
     return;
   }
   profile = (await db.rpc('my_profile')).data || null;
+  await followProfile();
   paintMe();
   badges();
   listen();
@@ -75,6 +76,15 @@ async function teamNotices() {
     { once: true },
   );
 }
+// when the country changes, the city box changes with it
+function cityFollowsLand(landId, cityId) {
+  $('#' + landId).onchange = async e => {
+    const c = e.target.value;
+    await loadCities(c);
+    const box = $('#' + cityId + 'b');
+    if (box && $('#' + landId).value === c) box.innerHTML = cityField(cityId, c === land ? formCity() : '', c);
+  };
+}
 function welcomeName() {
   if (!user || !profile || profile.onboarded) return;
   const guess = String(user.user_metadata?.given_name || user.user_metadata?.name || '')
@@ -83,21 +93,22 @@ function welcomeName() {
     .slice(0, 30);
   modal(`<h2>Welcome to Freelo</h2><p class="sub">What should neighbours call you? Only people you share an item with see this name.</p>
   <form id="wf"><label class="f" for="wn">First name</label><input id="wn" required maxlength="30" value="${esc(profile.name && profile.name !== 'Giver' ? profile.name : guess)}" autocomplete="given-name">
-  <label class="f" for="wc">Your city</label><select id="wc">${opts(CITIES, formCity())}</select>
+  <label class="f" for="wl">Country</label>${landField('wl', land)}
+  <label class="f" for="wc">Your city</label><div id="wcb">${cityField('wc', formCity())}</div>
   <div class="actions"><button class="btn wide">Continue</button></div></form>`);
+  cityFollowsLand('wl', 'wc');
   $('#wf').onsubmit = async e => {
     e.preventDefault();
-    const name = $('#wn').value.trim().slice(0, 30);
+    const name = $('#wn').value.trim().slice(0, 30),
+      country = $('#wl').value,
+      town = townName($('#wc').value, country);
     if (!name) return;
+    if (town.length < 2) return toast('Please write your city or town');
     try {
-      await run(
-        db
-          .from('profiles')
-          .update({ name, city: $('#wc').value, onboarded: true })
-          .eq('id', user.id),
-      );
+      await run(db.from('profiles').update({ name, country, city: town, onboarded: true }).eq('id', user.id));
       dlg.close();
       await loadProfile();
+      await chooseLand(country);
       toast('Welcome, ' + name);
     } catch {}
   };
@@ -139,7 +150,7 @@ async function badges() {
   $('#me').classList.toggle('alert', reps > 0);
   if (reps) $('#me').setAttribute('aria-label', `Your profile, ${plural(reps, 'open report', 'open reports')}`);
   if (+badgeData.notices) teamNotices();
-  document.title = (chats + mine ? `(${chats + mine}) ` : '') + 'Freelo: give and get things free in Pakistan';
+  document.title = (chats + mine ? `(${chats + mine}) ` : '') + homeTitle();
 }
 function listen() {
   if (live) db.removeChannel(live);
@@ -192,7 +203,9 @@ const bufB64 = b =>
 async function pushState() {
   if (!pushOk()) return 'no';
   try {
-    const r = await navigator.serviceWorker.ready;
+    // some browsers never get the worker ready, so do not wait for ever
+    const r = await Promise.race([navigator.serviceWorker.ready, new Promise(ok => setTimeout(ok, 1500))]);
+    if (!r) return 'off';
     return (await r.pushManager.getSubscription()) && Notification.permission === 'granted' ? 'on' : 'off';
   } catch {
     return 'off';
@@ -277,10 +290,10 @@ function paintInstall() {
 
 // City
 function paintCity() {
-  $('#cityName').textContent = city || ALL;
+  $('#cityName').textContent = city || (land === 'PK' ? ALL : landName(land));
 }
 function setCity(c) {
-  if (c && !CITIES.includes(c)) return;
+  if (c && (land === 'PK' ? !CITIES.includes(c) : townName(c) !== c)) return;
   city = c;
   store.set('freelo-view', c);
   filters.area = '';
@@ -288,18 +301,18 @@ function setCity(c) {
   if (route().name === 'browse') browse();
   if (route().name === 'needs') needs();
 }
-// quick buttons: all Pakistan, then the cities that have posts now
+// quick buttons: the whole country, then the cities that have posts now
 async function cityChips(kind) {
-  const { data } = await db.rpc('city_counts');
+  const { data } = await db.rpc('city_counts_in', { c: land });
   const el = $('#cc');
   if (!el) return;
   const list = (Array.isArray(data) ? data : [])
-    .filter(c => +c[kind] > 0 && CITIES.includes(c.city))
+    .filter(c => +c[kind] > 0 && (land !== 'PK' || CITIES.includes(c.city)))
     .sort((a, b) => +b[kind] - +a[kind])
     .slice(0, 8);
   if (city && !list.some(c => c.city === city)) list.unshift({ city, [kind]: 0 });
   el.innerHTML =
-    `<button type="button" data-cy="" aria-pressed="${!city}">${ALL}</button>` +
+    `<button type="button" data-cy="" aria-pressed="${!city}">${esc(allName())}</button>` +
     list
       .map(
         c =>
@@ -311,7 +324,8 @@ async function cityChips(kind) {
   $('#cmore').onclick = () => $('#cityBtn').click();
 }
 $('#cityBtn').onclick = () => {
-  sheet(`<h2>Choose your city</h2><p class="sub">See posts from all Pakistan, or only one city and places near it.</p><input id="cs" type="search" placeholder="Search cities" aria-label="Search cities" maxlength="30" style="margin-top:6px">
+  if (land !== 'PK') return worldCitySheet();
+  sheet(`<h2>Choose your city</h2><p class="sub">See posts from all Pakistan, or only one city and places near it.</p>${landRow()}<input id="cs" type="search" placeholder="Search cities" aria-label="Search cities" maxlength="30" style="margin-top:6px">
   <div class="citylist" id="cl"><button type="button" class="allpk" data-c="" aria-pressed="${!city}">${ALL}</button>${CITIES.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${c === city}">${esc(c)}</button>`).join('')}</div><p class="sub" id="cno" role="status" hidden>We could not find that name. Try another spelling, or choose the nearest city.</p>`);
   $$('[data-c]', dlg).forEach(
     b =>
@@ -320,6 +334,7 @@ $('#cityBtn').onclick = () => {
         setCity(b.dataset.c);
       }),
   );
+  $('#landrow').onclick = landSheet;
   $('#cs').oninput = e => {
     const raw = e.target.value.trim(),
       v = cityKey(raw);

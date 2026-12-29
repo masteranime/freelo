@@ -7,10 +7,12 @@ let user = null,
   slideTimer = null,
   ready = false,
   installEvt = null;
-// '' means all of Pakistan, which is what everybody sees first
-let city = store.get('freelo-view');
-if (!CITIES.includes(city)) city = '';
-const formCity = () => (CITIES.includes(profile?.city) ? profile.city : city || 'Islamabad');
+// '' means the whole country, which is what everybody sees first
+let city = store.get('freelo-view') || '';
+const formCity = () => {
+  if (land !== 'PK') return city || (profile?.country === land && profile.city) || '';
+  return CITIES.includes(profile?.city) ? profile.city : city || 'Islamabad';
+};
 const filters = { cat: '', q: '', area: '', sort: 'new', page: 0 };
 
 function toast(msg) {

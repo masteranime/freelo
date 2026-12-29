@@ -325,7 +325,7 @@ async function adPosts(el, more = false) {
       return `<div class="row giverow"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${icon(i.category)}</span>`}<div class="grow"><a class="title" href="#/${k}/${+i.id}">${esc(i.title)}</a>
    ${i.body ? `<p class="snip">${esc(i.body)}</p>` : ''}
    <div class="pills"><span class="pill ${i.hidden ? 'no' : ['given', 'met', 'closed'].includes(i.status) ? 'done' : ''}">${i.hidden ? 'hidden' : i.expired && ['available', 'open'].includes(i.status) ? 'expired' : esc(i.status)}</span>${i.flag ? '<span class="pill wait">Mentions money or a phone number</span>' : ''}${+i.reports ? `<span class="pill no">${plural(+i.reports, 'report', 'reports')}</span>` : ''}${i.blocked ? '<span class="pill no">person blocked</span>' : ''}</div>
-   <div class="small">${esc(i.area)}, ${esc(i.city)}, ${ago(i.created_at)}</div><div class="small">By ${esc(i.name)} (${esc(i.email)})</div>${i.chosen ? `<div class="small"><b>${k === 'item' ? 'Owner chose' : 'Getting it from'}:</b> ${esc(i.chosen)}</div>` : ''}</div></div>
+   <div class="small">${esc(i.area)}, ${esc(i.city)}, ${esc(landName(i.country || 'PK'))}, ${ago(i.created_at)}</div><div class="small">By ${esc(i.name)} (${esc(i.email)})</div>${i.chosen ? `<div class="small"><b>${k === 'item' ? 'Owner chose' : 'Getting it from'}:</b> ${esc(i.chosen)}</div>` : ''}</div></div>
    <div class="acts">${whoBtn(k, i.id, i.asks, i.title)}${i.hidden ? `<button type="button" class="btn sm soft" data-do="${k}_show" data-x="${+i.id}">Show again</button>` : `<button type="button" class="btn sm line" data-do="${k}_hide" data-x="${+i.id}">Hide</button>`}<button type="button" class="btn sm danger" data-do="${k}_delete" data-x="${+i.id}">Delete</button><button type="button" class="btn sm line" data-more="${+i.id}">More</button></div></div>`;
     })
     .join('');
@@ -462,7 +462,7 @@ async function adDeleted(el, more = false) {
       i => `<div class="row giverow"><div class="rhead"><span class="thumb">${icon(i.category)}</span><div class="grow"><b>${esc(i.title)}</b>
    ${i.body ? `<p class="snip">${esc(i.body)}</p>` : ''}
    <div class="pills"><span class="pill no">${i.by_team ? 'Deleted by the Freelo team' : 'Deleted by the owner'}</span><span class="pill done">was ${esc(i.status)}</span></div>
-   <div class="small">${esc(i.area)}, ${esc(i.city)}</div><div class="small">Posted: ${when(i.posted_at)}</div><div class="small">Deleted: ${when(i.deleted_at)}</div><div class="small">By ${esc(i.name)} (${esc(i.email)})</div></div></div>
+   <div class="small">${esc(i.area)}, ${esc(i.city)}, ${esc(landName(i.country || 'PK'))}</div><div class="small">Posted: ${when(i.posted_at)}</div><div class="small">Deleted: ${when(i.deleted_at)}</div><div class="small">By ${esc(i.name)} (${esc(i.email)})</div></div></div>
    <div class="acts">${whoBtn(k, i.post_id, i.asks, i.title)}<button type="button" class="linkbtn" data-who="${esc(i.email)}">See this person</button></div></div>`,
     )
     .join('');
@@ -514,7 +514,7 @@ async function adPeople(el, more = false) {
     .map(
       p => `<div class="row giverow"><div class="rhead"><span class="avatar" style="cursor:default">${initial(p.name)}</span><div class="grow"><b>${esc(p.name)}</b><div class="small cut">${esc(p.email)}</div>
    <div class="pills">${p.is_admin ? '<span class="pill">Admin</span>' : ''}${p.blocked ? '<span class="pill no">Blocked</span>' : ''}${+p.reports ? `<span class="pill no">Reported ${plural(+p.reports, 'time', 'times')}</span>` : ''}${+p.warned ? `<span class="pill wait">${plural(+p.warned, 'team message', 'team messages')}</span>` : ''}</div>
-   <div class="small">${p.city ? esc(p.city) + ', ' : ''}joined ${ago(p.created_at)}${p.last_sign_in_at ? ', last sign-in ' + ago(p.last_sign_in_at) : ''}</div>
+   <div class="small">${p.city ? esc(p.city) + ', ' : ''}${p.country ? esc(landName(p.country)) + ', ' : ''}joined ${ago(p.created_at)}${p.last_sign_in_at ? ', last sign-in ' + ago(p.last_sign_in_at) : ''}</div>
    <div class="small">${plural(+p.items, 'item posted', 'items posted')}, ${+p.given} given, ${+p.received} received, ${plural(+p.needs, 'need', 'needs')}</div></div></div>
    ${p.is_admin ? '' : `<div class="acts"><button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(p.id)}">Message</button>${p.blocked ? `<button type="button" class="btn sm soft" data-do="user_unblock" data-x="${esc(p.id)}">Unblock</button>` : `<button type="button" class="btn sm danger" data-do="user_block" data-x="${esc(p.id)}">Block</button>`}<button type="button" class="btn sm soft" data-person="${esc(p.id)}">Details</button><button type="button" class="linkbtn" data-posts="${esc(p.email)}">See posts</button></div>`}</div>`,
     )

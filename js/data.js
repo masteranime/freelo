@@ -8,7 +8,7 @@ const db = supabase.createClient(
   { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } },
 );
 const HOME = location.origin + '/';
-const APP_VERSION = '?v=16';
+const APP_VERSION = '?v=17';
 const VAPID = 'BIOV05DXXLaBaTXE_6cRGKOC7Dq408gVJu7GqERNBraj9peSIoEHIKcg2rpYxXLmhWf834vOcM8c0DaNnUMuu7M';
 
 const AREAS = {
@@ -206,7 +206,7 @@ const NEAR = [
   'Nawabshah,Sakrand,Moro,Naushahro Feroze',
   'Narowal,Shakargarh,Zafarwal,Pasrur',
 ].map(group => group.split(','));
-const nearTo = c => [...new Set(NEAR.filter(g => g.includes(c)).flat())].filter(x => x !== c);
+const nearInPakistan = c => [...new Set(NEAR.filter(g => g.includes(c)).flat())].filter(x => x !== c);
 const ALL = 'All Pakistan';
 // other names people search for
 const CITY_AKA = {

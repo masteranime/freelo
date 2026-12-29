@@ -27,6 +27,7 @@
 :root {
   --green: #24503f;
   --green-2: #336b55;
+  --green-3: #1b3d30;
   --ink: #1b2621;
   --soft: #56635d;
   --faint: #6f7b75;
@@ -34,6 +35,8 @@
   --bg: #f6f7f3;
   --surface: #fff;
   --tint: #eaf2ec;
+  --tint-2: #d3e4d8;
+  --pattern: none;
   --honey: #e9b949;
   --honey-ink: #3a2c05;
   --red: #a9462f;
@@ -170,10 +173,10 @@ textarea {
   background: var(--green-2);
 }
 .btn:active {
-  background: #1b3d30;
+  background: var(--green-3);
 }
 .btn.soft:active {
-  background: #d3e4d8;
+  background: var(--tint-2);
 }
 .btn.line:active,
 .btn.danger:active {
@@ -554,7 +557,7 @@ body.focus-bar {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: var(--tint);
+  background: var(--pattern), var(--tint);
   border-radius: var(--r-m);
   padding: 12px 16px 12px 10px;
   margin: 14px 0 6px;
@@ -3287,4 +3290,47 @@ html[lang='ur'] .l-ur {
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
   overflow-wrap: anywhere;
+}
+
+/* countries */
+.abroad:not([lang='ur']) .langbtn,
+.abroad:not([lang='ur']) .lang-onb {
+  display: none;
+}
+.landrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: var(--tint);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.landrow .grow {
+  flex: 1;
+}
+.landrow small {
+  display: block;
+  color: var(--soft);
+}
+.landrow .chg {
+  color: var(--green);
+  font-weight: 600;
+}
+#lands {
+  max-width: 420px;
+  margin: 6px auto 0;
+  text-align: center;
+}
+#lands .chips {
+  justify-content: center;
+}
+.slider.plain .mean {
+  font-size: 1.12rem;
 }

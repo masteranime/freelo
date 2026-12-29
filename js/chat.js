@@ -80,7 +80,7 @@ async function chat(id) {
   ${given && !giver && !thanked ? `<div class="thanksbar" id="tb">${icon('heart')}<span>Got the item? Say thank you to ${esc(other.name)}.</span><button class="btn sm honey" id="ty" type="button">Say thanks</button></div>` : ''}
   ${given && (giver || thanked) ? `<div class="cnote">${icon('check')}This item was handed over. Thank you for sharing.</div>` : ''}
   <div class="msgs" id="msgs" aria-live="polite"></div>
-  <div class="quick" id="quick">${(giver ? ['Assalam o Alaikum!', `Can you come to ${r.items.area}?`, 'What time suits you?', 'I am here now'] : ['Assalam o Alaikum!', 'When can I pick it up?', 'Where should we meet?', 'JazakAllah, I am on my way']).map(t => `<button type="button">${esc(t)}</button>`).join('')}</div>
+  <div class="quick" id="quick">${(giver ? [hello(), `Can you come to ${r.items.area}?`, 'What time suits you?', 'I am here now'] : [hello(), 'When can I pick it up?', 'Where should we meet?', thanksWord() + ', I am on my way']).map(t => `<button type="button">${esc(t)}</button>`).join('')}</div>
   <form class="composer" id="cf"><button type="button" class="icon-btn" id="pic" aria-label="Send a photo">${icon('camera')}</button><button type="button" class="icon-btn" id="loc" aria-label="Share a meeting point">${icon('pin')}</button>
    <input id="m" maxlength="500" placeholder="Write a message" aria-label="Message" autocomplete="off"><button class="icon-btn send" aria-label="Send">${icon('send')}</button>
    <input type="file" id="cfile" accept="image/*" class="sr"></form></div>`);
@@ -183,7 +183,7 @@ async function chat(id) {
     if (
       !(await confirmBox(
         'Share a meeting point?',
-        'Use this when you are standing at the public place where you want to meet, like a market or a mosque gate. Don\u2019t share your home.',
+        `Use this when you are standing at the public place where you want to meet, like a market or ${faith() ? 'a mosque gate' : 'a station'}. Don\u2019t share your home.`,
         'Share where I am now',
       ))
     )
@@ -202,7 +202,7 @@ async function chat(id) {
   };
   $('#ty')?.addEventListener('click', () => {
     sheet(`<h2>Say thank you</h2><p class="sub">A short thank you means a lot. ${esc(other.name)} will see it, and it adds to their giver card.</p>
-   <form id="tf"><textarea id="tn" rows="2" maxlength="200" placeholder="Optional: JazakAllah, my son loves the bicycle"></textarea><div class="actions"><button class="btn honey wide">${icon('heart')}Send thanks</button></div></form>`);
+   <form id="tf"><textarea id="tn" rows="2" maxlength="200" placeholder="Optional: ${thanksWord()}, my son loves the bicycle"></textarea><div class="actions"><button class="btn honey wide">${icon('heart')}Send thanks</button></div></form>`);
     $('#tf').onsubmit = async e => {
       e.preventDefault();
       try {
@@ -224,7 +224,7 @@ async function chat(id) {
     $('#o-given')?.addEventListener('click', async () => {
       dlg.close();
       await run(db.from('items').update({ status: 'given' }).eq('id', r.items.id));
-      toast('Marked as given. Every act of goodness is charity.');
+      toast(givenWords());
       celebrate();
       chat(id);
     });

@@ -60,9 +60,12 @@ async function afterAuth() {
   }
   go();
 }
-paintCity();
+if ((store.get('freelo-land') || store.get('freelo-land-guess') || 'PK') !== 'PK') $('#cityName').textContent = '';
+else paintCity();
 paintMe();
+const landReady = firstLand().then(useLand);
 db.auth.getSession().then(async ({ data }) => {
+  await landReady;
   user = data.session?.user || null;
   ready = true;
   if (location.search) history.replaceState(null, '', location.pathname + location.hash);

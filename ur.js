@@ -4,6 +4,17 @@
 (() => {
  const D = Object.assign(Object.create(null), {
 "All Pakistan": "پورا پاکستان",
+"Pakistan": "پاکستان",
+"Country": "ملک",
+"Change": "بدلیں",
+"Choose your country": "اپنا ملک چنیں",
+"You see posts from this country only. The numbers show how many posts are open now.": "آپ کو صرف اسی ملک کی پوسٹس دکھیں گی۔ نمبر بتاتے ہیں کہ ابھی کتنی پوسٹس کھلی ہیں۔",
+"Search countries": "ملک تلاش کریں",
+"Show Quran and Hadith": "قرآن اور حدیث دکھائیں",
+"Words about giving on the home page. On this phone only.": "ہوم پیج پر دینے کے بارے میں باتیں۔ صرف اسی فون پر۔",
+"Please write your city or town": "براہ کرم اپنا شہر یا قصبہ لکھیں",
+"Type your city or town": "اپنا شہر یا قصبہ لکھیں",
+"Want to see how it works? Look at a country where people are giving now.": "دیکھنا چاہتے ہیں کہ یہ کیسے چلتا ہے؟ وہ ملک دیکھیں جہاں لوگ ابھی دے رہے ہیں۔",
 "More cities": "مزید شہر",
 "See all": "سب دیکھیں",
 "People are asking for": "لوگوں کو یہ چاہیے",
