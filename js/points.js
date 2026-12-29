@@ -39,6 +39,7 @@ async function points() {
     );
   const p = await myPoints();
   if (route().name !== 'points') return;
+  store.set('freelo-pts', '1');
   if (!p) return view(emptyState('Points are not available now', 'Please try again later.', ''));
   view(`<h1 class="t-page">Points</h1>
   <div class="pbig"><b>${+p.balance}</b><span>${+p.balance === 1 ? 'point' : 'points'}</span></div>
@@ -153,4 +154,17 @@ async function confirmGot(id) {
   } catch {
     return false;
   }
+}
+
+// shown on the home page until the person closes it or opens the points page
+async function pointsCard() {
+  if (store.get('freelo-pts')) return;
+  const p = await myPoints();
+  const el = $('#ptcard');
+  if (!el || (user && !p)) return;
+  el.innerHTML = `<div class="ptcard">${icon('star')}<div class="grow"><b>${p ? `You have ${plural(+p.balance, 'point', 'points')}` : 'New: points'}</b><small>Give and earn points. Asking uses 1, and it comes back if you are not chosen.</small><a href="#/points">How it works</a></div><button type="button" id="ptx" aria-label="Hide">${icon('x')}</button></div>`;
+  $('#ptx').onclick = () => {
+    store.set('freelo-pts', '1');
+    el.innerHTML = '';
+  };
 }

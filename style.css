@@ -3411,3 +3411,37 @@ html[lang='ur'] .l-ur {
   height: 17px;
   flex: none;
 }
+
+.ptcard {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 10px 0 6px;
+  padding: 12px 8px 12px 14px;
+  border-radius: var(--r-m);
+  background: var(--sand);
+  color: var(--honey-ink);
+}
+.ptcard > svg.i {
+  flex: none;
+  margin-top: 2px;
+}
+.ptcard small {
+  display: block;
+  margin: 1px 0 5px;
+  font-size: 0.87rem;
+  line-height: 1.4;
+}
+.ptcard a {
+  color: var(--green);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+.ptcard button {
+  flex: none;
+  padding: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}

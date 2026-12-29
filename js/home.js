@@ -15,7 +15,7 @@ function onboarding() {
     [
       CHAT_SCENE(),
       'Ask, chat, pick up',
-      'Ask for an item. When the giver chooses you, a private chat opens to plan the pickup.',
+      'Ask for an item. When the giver chooses you, a private chat opens to plan the pickup. You start with 3 points. Asking uses one, and giving earns more.',
     ],
     [
       SAFE_SCENE(),
@@ -137,6 +137,7 @@ function browse() {
  <div id="instslot"></div>
  <section class="strip" aria-label="Give an item"><div class="mini">${PEOPLE()}</div><div class="txt"><strong>Have something you don't use?</strong><p class="sub" id="gline">${city ? `Give it to a neighbour in ${esc(city)}. It takes a minute.` : 'Give it to someone who needs it. It takes a minute.'}</p><a class="btn sm" href="#/give">${icon('plus')}Give an item</a></div></section>
  <div id="nudge"></div>
+ <div id="ptcard"></div>
  <section id="asks" class="asks" hidden></section>
  <div class="listhead"><h2>Free in ${esc(city || landThe())}</h2><div class="ctl">
   ${city && areasOf(city).length ? `<select id="ar" aria-label="Area"><option value="">All areas</option>${opts(areasOf(city), filters.area)}</select>` : ''}
@@ -156,6 +157,7 @@ function browse() {
   cityChips('items');
   homeNeeds();
   nudges();
+  pointsCard();
   inCity(db.from('needs').select('id', { count: 'exact', head: true }).eq('status', 'open'))
     .gt('expires_at', new Date().toISOString())
     .then(({ count }) => {

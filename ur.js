@@ -49,6 +49,9 @@
 "It comes back if you are not chosen.": "نہ چنے جائیں تو واپس مل جاتا ہے۔",
 "This uses your free weekly point.": "اس میں آپ کا ہفتے کا مفت پوائنٹ لگے گا۔",
 "You have no points left.": "آپ کے پوائنٹس ختم ہو گئے ہیں۔",
+"New: points": "نیا: پوائنٹس",
+"Give and earn points. Asking uses 1, and it comes back if you are not chosen.": "چیزیں دیں اور پوائنٹس کمائیں۔ مانگنے پر 1 لگتا ہے، اور نہ چنے جائیں تو واپس آ جاتا ہے۔",
+"How it works": "یہ کیسے چلتا ہے",
 "See points": "پوائنٹس دیکھیں",
 "You have no points left. Give something, invite a friend, or wait for your free weekly point.": "آپ کے پوائنٹس ختم ہو گئے ہیں۔ کوئی چیز دیں، دوست کو بلائیں، یا ہفتے کے مفت پوائنٹ کا انتظار کریں۔",
 "Agree on it in the chat first. We remind both of you about 2 hours before.": "پہلے چیٹ میں طے کر لیں۔ ہم دونوں کو تقریباً 2 گھنٹے پہلے یاد دلائیں گے۔",
@@ -80,7 +83,7 @@
 "See how points work": "دیکھیں پوائنٹس کیسے چلتے ہیں",
 "Cancel your request if you no longer need it, so someone else can get it. Your point comes back.": "ضرورت نہ رہے تو درخواست منسوخ کر دیں تاکہ کسی اور کو مل سکے۔ آپ کا پوائنٹ واپس آ جائے گا۔",
 "If you can't come, tell the giver in the chat and cancel. If you don't come and say nothing, the item goes to the next person and you lose the point. One mistake is forgiven. From the second one, givers see it for 90 days.": "اگر آپ نہیں آ سکتے تو چیٹ میں بتا کر منسوخ کر دیں۔ بتائے بغیر نہ آئے تو چیز اگلے شخص کو ملے گی اور آپ کا پوائنٹ چلا جائے گا۔ ایک غلطی معاف ہے۔ دوسری بار سے یہ دینے والوں کو 90 دن تک نظر آتی ہے۔",
-"You must be 18 or older. If you are younger, ask a parent or guardian to use Freelo for you.": "آپ کی عمر 18 سال یا زیادہ ہونی چاہیے۔ کم عمر ہیں تو والدین یا سرپرست سے کہیں کہ آپ کے لیے استعمال کریں۔",
+"You must be 14 or older. If you are under 18, ask a parent or guardian first, and take an adult with you to every pickup.": "آپ کی عمر 14 سال یا زیادہ ہونی چاہیے۔ 18 سال سے کم ہیں تو پہلے والدین یا سرپرست سے پوچھیں، اور چیز لینے یا دینے کے لیے کسی بڑے کو ساتھ لے جائیں۔",
 "Country": "ملک",
 "Change": "بدلیں",
 "Choose your country": "اپنا ملک چنیں",
@@ -204,7 +207,7 @@
 "Give what you don't use": "جو کام نہیں آتا، کسی کو دے دیں",
 "Neighbours across Pakistan pass on things they no longer need. Everything is free.": "پورے پاکستان میں لوگ وہ چیزیں آگے دیتے ہیں جن کی انہیں ضرورت نہیں رہی۔ سب کچھ مفت ہے۔",
 "Ask, chat, pick up": "مانگیں، بات کریں، لے جائیں",
-"Ask for an item. When the giver chooses you, a private chat opens to plan the pickup.": "کوئی چیز مانگیں۔ جب دینے والا آپ کو چن لے تو ملنے کی جگہ طے کرنے کے لیے چیٹ کھل جاتی ہے۔",
+"Ask for an item. When the giver chooses you, a private chat opens to plan the pickup. You start with 3 points. Asking uses one, and giving earns more.": "کوئی چیز مانگیں۔ جب دینے والا آپ کو چن لے تو ملنے کی جگہ طے کرنے کے لیے چیٹ کھل جاتی ہے۔ شروع میں 3 پوائنٹس ملتے ہیں۔ مانگنے پر ایک لگتا ہے، اور دینے سے اور ملتے ہیں۔",
 "Safe and respectful": "محفوظ اور باعزت",
 "Meet in a public place, never send money, and check items yourself. Nobody has to explain why they need something.": "عوامی جگہ پر ملیں، کبھی پیسے نہ بھیجیں، اور چیز خود دیکھ لیں۔ کسی کو بتانے کی ضرورت نہیں کہ چیز کیوں چاہیے۔",
 "Skip": "چھوڑیں",
@@ -1074,6 +1077,7 @@
  const who = s => { const m = /^Neighbour (\d+)$/.exec(s); return m ? 'پڑوسی ' + m[1] : s === 'Neighbour' ? 'پڑوسی' : iso(s); };
  const list = s => s.split(', ').map(p => tr(p) || iso(p)).join('، ');
  const RULES = [
+  [/^You have (\d+) points?$/, m => 'آپ کے پاس ' + m[1] + ' پوائنٹس ہیں'],
   [/^(\d+) points?$/, m => m[1] + ' پوائنٹس'],
   [/^missed (\d+) pickups$/, m => m[1] + ' بار نہیں آئے'],
   [/^Pickup: (.+)$/, m => 'ملنے کا وقت: ' + iso(m[1])],
