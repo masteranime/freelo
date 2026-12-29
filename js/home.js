@@ -221,6 +221,12 @@ async function nudges() {
   const el = $('#nudge');
   if (!el || !data) return;
   el.innerHTML =
+    (data.got || [])
+      .map(
+        g =>
+          `<a class="needline nudge" href="#/chat/${+g.id}">${icon('check')}<span class="grow"><b>Did you get it? Please confirm</b><small class="title">${esc(g.title)}</small></span>${icon('next')}</a>`,
+      )
+      .join('') +
     (data.waiting || [])
       .map(
         w =>

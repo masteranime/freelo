@@ -3334,3 +3334,80 @@ html[lang='ur'] .l-ur {
 .slider.plain .mean {
   font-size: 1.12rem;
 }
+
+/* points and pickups */
+.minehead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ptchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--r-s);
+  background: var(--sand);
+  color: var(--honey-ink);
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.ptchip svg.i {
+  width: 17px;
+  height: 17px;
+}
+.pbig {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  color: var(--green);
+}
+.pbig b {
+  font-size: 3.2rem;
+  line-height: 1.1;
+}
+.pbig span {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.setrow > b {
+  direction: ltr;
+  unicode-bidi: isolate;
+  font-variant-numeric: tabular-nums;
+}
+.invite .sub {
+  margin: 2px 0 10px;
+}
+.pick .btn {
+  display: inline-flex;
+  margin-left: 0;
+  padding: 7px 11px;
+  color: var(--green);
+  background: var(--surface);
+}
+.pick #gotb {
+  color: #fff;
+  background: var(--green);
+}
+.pick .grow {
+  min-width: 0;
+}
+.pkmsg {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.behalf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 12px 0 0;
+}
+.pkmsg svg.i,
+.behalf svg.i {
+  width: 17px;
+  height: 17px;
+  flex: none;
+}

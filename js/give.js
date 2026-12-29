@@ -75,6 +75,7 @@ function giveForm(old, need = null) {
         country: old.country,
         city: old.city,
         area: old.area,
+        behalf: !!old.behalf,
       }
     : {
         photos: [],
@@ -85,6 +86,7 @@ function giveForm(old, need = null) {
         country: need?.country || land,
         city: need && (need.country !== 'PK' || AREAS[need.city]) ? need.city : formCity(),
         area: '',
+        behalf: false,
       };
   const removed = [];
   let step = 0,
@@ -185,7 +187,9 @@ function giveForm(old, need = null) {
       .replace(/<span class="noimg">.*?<\/span>/, f.photos[0] ? `<img alt="" src="${esc(f.photos[0].url)}">` : '$&')
       .replace('<a class="card" href="#/item/0">', '<div class="card" aria-hidden="true">')
       .replace(/<\/a>$/, '</div>')}</div>
-    <label class="check"><input type="checkbox" id="ok"${old ? ' checked' : ''}> This item is mine, it is legal and safe, and I am giving it free with no conditions.</label>`;
+    <label class="check"><input type="checkbox" id="bh"${f.behalf ? ' checked' : ''}> I am posting for someone who does not use Freelo, like a parent or a neighbour. They agreed.</label>
+    <label class="check"><input type="checkbox" id="ok"${old ? ' checked' : ''}> This item is mine or theirs, it is legal and safe, and I am giving it free with no conditions.</label>`;
+      $('#bh').onchange = e => (f.behalf = e.target.checked);
       if (f.country !== 'PK') $('#ci').oninput = e => (f.city = e.target.value);
       else
         $('#ci').onchange = e => {
@@ -257,6 +261,7 @@ function giveForm(old, need = null) {
         area: f.area.slice(0, 60),
         ...spotRow(f.city, f.country),
         photos: paths,
+        behalf: f.behalf,
       };
       if (old) {
         await run(db.from('items').update(row).eq('id', old.id));

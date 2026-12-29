@@ -318,7 +318,7 @@ async function showPerson(id) {
     `<div class="cityrow"><a href="#/${kind}/${+x.id}" data-act="close" class="cut">${esc(x.title)}</a><span class="small">${x.hidden ? 'hidden' : esc(x.status)}, ${ago(x.created_at)}</span></div>`;
   sheet(`<div class="me-head" style="margin:4px 0"><span class="avatar">${initial(p.name)}</span><div class="grow" style="min-width:0"><h2 style="margin:0">${esc(p.name)}</h2><div class="small cut">${esc(p.email)}</div></div></div>
    <div class="pills">${p.is_admin ? '<span class="pill">Admin</span>' : ''}${p.blocked ? '<span class="pill no">Blocked</span>' : ''}<span class="pill done">${p.google ? 'Google account' : 'Email sign-in'}</span>${p.alerts ? '<span class="pill done">Alerts on</span>' : ''}</div>
-   <p class="small">${p.city ? esc(p.city) + (p.country ? ', ' + esc(landName(p.country)) : '') + '. ' : ''}Joined ${ago(p.joined)}${p.seen ? ', last sign-in ' + ago(p.seen) : ''}.</p>
+   <p class="small">${+p.points} points. ${+p.missed ? plural(+p.missed, 'missed pickup', 'missed pickups') + '. ' : ''}${p.city ? esc(p.city) + (p.country ? ', ' + esc(landName(p.country)) : '') + '. ' : ''}Joined ${ago(p.joined)}${p.seen ? ', last sign-in ' + ago(p.seen) : ''}.</p>
    <div class="stats mini">${[
      [p.got30, 'got in 30 days'],
      [p.got, 'got in total'],

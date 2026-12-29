@@ -14,14 +14,16 @@ const trustHtml = (c, who) => {
     bits.push(+c.given ? plural(+c.given, 'item given', 'items given') : 'first post');
     if (+c.thanks) bits.push(plural(+c.thanks, 'thank you received', 'thank yous received'));
   } else {
+    if (+c.given) bits.push(plural(+c.given, 'item given', 'items given'));
     bits.push(+c.received ? `received ${+c.received} before` : 'first request');
     if (+c.thanked) bits.push(`said thanks ${plural(+c.thanked, 'time', 'times')}`);
   }
-  if (c.google) bits.push('Google verified');
+  if (+c.missed > 1) bits.push(`missed ${+c.missed} pickups`);
+  if (c.google) bits.push('signed in with Google');
   return bits.join(', ');
 };
 const ITEM_COLS =
-  'id,title,description,category,condition,country,city,area,photos,status,created_at,expires_at,hidden,hidden_note';
+  'id,title,description,category,condition,country,city,area,photos,status,created_at,expires_at,hidden,hidden_note,behalf';
 async function item(id) {
   view(
     '<div class="item"><div class="gal"><div class="skel" style="aspect-ratio:1/1;border-radius:0"></div></div></div>',
@@ -78,6 +80,7 @@ async function item(id) {
    <h1>${esc(i.title)}</h1>
    <div class="where"><span>${icon('pin')}${esc(placeText(i))}</span><span>${icon('clock')}${ago(i.created_at)}</span></div>
    <div class="facts"><div class="fact">${icon(i.category)}<div><small>Category</small><b>${esc(i.category)}</b></div></div><div class="fact">${icon('star')}<div><small>Condition</small><b>${esc(i.condition)}</b></div></div></div>
+   ${i.behalf ? `<p class="small behalf">${icon('user')}Posted for someone who does not use Freelo.</p>` : ''}
    <h2 class="t-sec" style="margin:16px 0 0">Description</h2>
    ${i.description ? `<p class="desc">${esc(i.description)}</p>` : `<p class="desc sub">${mine ? 'You did not add a description. Tap Edit to tell people what is good and what is not.' : 'The giver did not add a description. If you are chosen, ask in the chat before you travel.'}</p>`}
    ${giver && !mine ? `<div class="trust"><span class="badge">${icon(giver.google ? 'verified' : 'user')}</span><div><div class="t1">About the giver</div><div class="t2">${trustHtml(giver, 'giver')}</div></div></div>` : ''}
@@ -129,10 +132,12 @@ async function item(id) {
   };
   $('#ask')?.addEventListener('click', () => {
     if (!needLogin('Sign in to ask for this item')) return;
-    sheet(`<h2>Ask for ${esc(i.title)}</h2><p class="sub">Your name is not shown. The giver sees this note, when you joined and how many items you received before. They see your first name only if they choose you.</p>
+    sheet(`<h2>Ask for ${esc(i.title)}</h2><p class="sub">Your name is not shown. The giver sees this note, when you joined and how many items you gave and received before. They see your first name only if they choose you.</p>
    <form id="rf"><textarea id="note" rows="3" maxlength="300" placeholder="Optional: when you can pick it up, for example 'I can come to ${esc(i.area)} after 5 pm'"></textarea>
    <label class="check"><input type="checkbox" required> I will check the item myself and meet in a public place.</label>
+   <p class="status" id="cost">Asking uses 1 point. It comes back if you are not chosen.</p>
    <div class="actions"><button class="btn wide">Send request</button></div></form>`);
+    askCost();
     $('#rf').onsubmit = async e => {
       e.preventDefault();
       const b = $('button', e.target);

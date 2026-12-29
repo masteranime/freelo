@@ -27,7 +27,10 @@ async function chats() {
       rows
         .map(c => {
           const last = c.last_at
-            ? (c.last_mine ? 'You: ' : '') + (c.last_image ? 'Sent a photo' : esc(c.last_body))
+            ? (c.last_mine ? 'You: ' : '') +
+              (c.last_image
+                ? 'Sent a photo'
+                : esc(PICKUP_RE.test(c.last_body || '') ? 'Pickup: ' + pickupText(c.last_body.slice(13)) : c.last_body))
             : c.i_am_giver
               ? 'Say salam and suggest a public place.'
               : 'The giver chose you. Say salam!';
@@ -52,7 +55,11 @@ async function chatImg(path) {
 async function chat(id) {
   if (!needLogin('Sign in to open your chats')) return;
   const r = (
-    await db.from('requests').select('id,status, items(id,title,photos,status,area,city)').eq('id', id).maybeSingle()
+    await db
+      .from('requests')
+      .select('id,status,accepted_at,pickup_at,got_at, items(id,title,photos,status,area,city)')
+      .eq('id', id)
+      .maybeSingle()
   ).data;
   if (!r || r.status !== 'accepted')
     return view(
@@ -77,7 +84,9 @@ async function chat(id) {
    <div class="who"><b>${esc(other.name)}</b><a href="#/item/${+r.items.id}">${giver ? 'Giving' : 'Receiving'}: ${esc(r.items.title)}</a></div>
    <button type="button" class="icon-btn" id="menu" aria-label="Chat options">${icon('more')}</button></header>
   ${given ? '' : noteOff ? '' : `<div class="cnote" id="cnote">${icon('shield')}Meet in public, in daylight. Never send money.<button type="button" id="cnx" aria-label="Hide tip">${icon('x')}</button></div>`}
-  ${given && !giver && !thanked ? `<div class="thanksbar" id="tb">${icon('heart')}<span>Got the item? Say thank you to ${esc(other.name)}.</span><button class="btn sm honey" id="ty" type="button">Say thanks</button></div>` : ''}
+  ${given ? '' : `<div class="cnote pick">${icon('clock')}<span class="grow">${r.pickup_at ? `Pickup: ${esc(pickupText(r.pickup_at))}` : 'No pickup time yet'}</span><button type="button" class="btn sm line" id="pkb">${r.pickup_at ? 'Change' : 'Set time'}</button>${giver ? '' : '<button type="button" class="btn sm" id="gotb">I got it</button>'}</div>`}
+  ${given && !giver && !r.got_at && !thanked ? `<div class="thanksbar">${icon('check')}<span>Did you get the item? Please confirm.</span><button class="btn sm" id="gotb" type="button">I got it</button></div>` : ''}
+  ${given && !giver && !thanked && r.got_at ? `<div class="thanksbar" id="tb">${icon('heart')}<span>Got the item? Say thank you to ${esc(other.name)}.</span><button class="btn sm honey" id="ty" type="button">Say thanks</button></div>` : ''}
   ${given && (giver || thanked) ? `<div class="cnote">${icon('check')}This item was handed over. Thank you for sharing.</div>` : ''}
   <div class="msgs" id="msgs" aria-live="polite"></div>
   <div class="quick" id="quick">${(giver ? [hello(), `Can you come to ${r.items.area}?`, 'What time suits you?', 'I am here now'] : [hello(), 'When can I pick it up?', 'Where should we meet?', thanksWord() + ', I am on my way']).map(t => `<button type="button">${esc(t)}</button>`).join('')}</div>
@@ -92,6 +101,8 @@ async function chat(id) {
     const mm = t.match(/^Meeting point: (https:\/\/\S+)$/);
     if (mm && MAP_RE.test(mm[1]))
       return `<a class="map" href="${esc(mm[1])}" target="_blank" rel="noopener noreferrer">${icon('pin')}Meeting point, open in Maps</a>`;
+    const pk = PICKUP_RE.exec(t);
+    if (pk) return `<b class="pkmsg">${icon('clock')}Pickup: ${esc(pickupText(pk[1]))}</b>`;
     return esc(t);
   };
   const add = m => {
@@ -134,6 +145,7 @@ async function chat(id) {
       p => {
         add(p.new);
         db.rpc('mark_seen', { r: id });
+        if (PICKUP_RE.test(p.new.body || '') && p.new.sender !== user.id) chat(id);
       },
     )
     .subscribe();
@@ -160,6 +172,11 @@ async function chat(id) {
         $('#m').focus();
       }),
   );
+  $('#pkb')?.addEventListener('click', () => pickupSheet(id, r.pickup_at, () => chat(id)));
+  $('#gotb')?.addEventListener('click', async () => {
+    if (await confirmGot(id)) chat(id);
+  });
+  const late = r.pickup_at ? Date.now() - new Date(r.pickup_at) > 18e5 : Date.now() - new Date(r.accepted_at) > 864e5;
   $('#cnx')?.addEventListener('click', () => {
     store.set('freelo-chatnote', '1');
     $('#cnote').remove();
@@ -218,9 +235,14 @@ async function chat(id) {
     sheet(`<h2>${esc(other.name)}</h2><div class="menu">
    ${giver && r.items.status === 'reserved' ? `<button type="button" id="o-given">${icon('check')}Mark as given (picked up)</button>` : ''}
    <a href="#/item/${+r.items.id}" data-act="close">${icon('eye')}View the item</a>
+   ${!given && late ? `<button type="button" id="o-miss" class="danger">${icon('clock')}They did not come</button>` : ''}
    ${!given ? `<button type="button" id="o-cancel" class="danger">${icon('x')}${giver ? 'Cancel handover' : 'I no longer need it'}</button>` : ''}
    <button type="button" id="o-block" class="danger">${icon('block')}Block ${esc(other.name)}</button>
    <button type="button" id="o-report">${icon('flag')}Report this person</button></div>`);
+    $('#o-miss')?.addEventListener('click', () => {
+      dlg.close();
+      reportMissed(id, giver);
+    });
     $('#o-given')?.addEventListener('click', async () => {
       dlg.close();
       await run(db.from('items').update({ status: 'given' }).eq('id', r.items.id));

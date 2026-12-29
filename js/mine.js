@@ -17,7 +17,7 @@ async function mine() {
       ),
     );
   view(
-    `<h1 class="t-page">My stuff</h1><div class="tabsw" role="group" aria-label="Show"><button type="button" data-t="giving" aria-pressed="${tab === 'giving'}">I'm giving</button><button type="button" data-t="getting" aria-pressed="${tab === 'getting'}">I asked for</button><button type="button" data-t="needs" aria-pressed="${tab === 'needs'}">I need</button></div><div id="ml"><div class="skel" style="aspect-ratio:5/1"></div></div>`,
+    `<div class="minehead"><h1 class="t-page">My stuff</h1><a class="ptchip" href="#/points">${icon('star')}<span id="ptn">Points</span></a></div><div class="tabsw" role="group" aria-label="Show"><button type="button" data-t="giving" aria-pressed="${tab === 'giving'}">I'm giving</button><button type="button" data-t="getting" aria-pressed="${tab === 'getting'}">I asked for</button><button type="button" data-t="needs" aria-pressed="${tab === 'needs'}">I need</button></div><div id="ml"><div class="skel" style="aspect-ratio:5/1"></div></div>`,
     { keepScroll: mine.keep },
   );
   mine.keep = false;
@@ -28,6 +28,7 @@ async function mine() {
         mine();
       }),
   );
+  myPoints().then(p => p && $('#ptn') && ($('#ptn').textContent = plural(+p.balance, 'point', 'points')));
   const el = $('#ml');
   if (tab === 'giving') {
     const items = (await run(db.rpc('my_items'))) || [];

@@ -29,6 +29,7 @@ async function prof() {
    ${p.is_admin ? `<a class="setrow" href="#/admin">${icon('shield')}<div class="grow"><b>Admin dashboard</b><small>Posts, needs, people and reports</small></div>${+badgeData.reports ? `<span class="count">${+badgeData.reports}</span>` : ''}${icon('next')}</a>` : ''}
   </div>
   <div class="settings">
+   <a class="setrow" href="#/points">${icon('star')}<div class="grow"><b>Points</b><small>See your points and invite a friend</small></div>${icon('next')}</a>
    <a class="setrow" href="#/why">${icon('book')}<div class="grow"><b>Why we give</b></div>${icon('next')}</a>
    <a class="setrow" href="#/rules">${icon('shield')}<div class="grow"><b>Rules and safety</b></div>${icon('next')}</a>
    <a class="setrow" href="/privacy.html">${icon('info')}<div class="grow"><b>Privacy policy</b></div>${icon('next')}</a>

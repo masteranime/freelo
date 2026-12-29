@@ -41,6 +41,7 @@ function go() {
     admin,
     rules,
     why,
+    points,
   };
   (pages[name] || browse)();
   app.focus({ preventScroll: true });

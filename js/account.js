@@ -45,6 +45,7 @@ async function loadProfile() {
   }
   profile = (await db.rpc('my_profile')).data || null;
   await followProfile();
+  useInvite();
   paintMe();
   badges();
   listen();
