@@ -1,7 +1,7 @@
 'use strict';
 /* language switch: English is the default, Urdu files are fetched only when somebody chooses Urdu */
 (() => {
-  const V = '?v=24',
+  const V = '?v=25',
     root = document.documentElement;
   const get = () => {
     try {

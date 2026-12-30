@@ -291,3 +291,11 @@ html[lang='ur'] .askcard :is(b, small) {
 html[lang='ur'] :is(.garrow, .varrow) svg.flip {
   transform: none;
 }
+
+html[lang='ur'] :is(.safeline, .safelist) {
+  line-height: 1.95;
+}
+html[lang='ur'] .hometop h1 {
+  font-size: 1.6rem;
+  line-height: 1.9;
+}

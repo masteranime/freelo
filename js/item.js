@@ -151,7 +151,7 @@ async function item(id) {
       try {
         await run(db.from('requests').insert({ item_id: i.id, note: $('#note').value.trim() || null }));
         dlg.close();
-        toast('Request sent. We will tell you when the giver chooses.');
+        toast('Request sent. If you are chosen, we email you too. Please check Spam.');
         celebrate();
         askAlerts();
         item(id);

@@ -131,74 +131,62 @@ function startSlider() {
 
 // Browse
 const PAGE = 24;
+const TOOLS_FROM = 9; // search and filters stay away until there are enough items to need them
 function browse() {
-  view(`<div class="searchbar"><form class="search" id="sf" role="search">${icon('search')}<input id="q" type="search" maxlength="60" placeholder="Search free items" value="${esc(filters.q)}" aria-label="Search items" enterkeyhint="search"><button class="btn sm">Search</button></form></div>
- <div class="cats" role="group" aria-label="Category">${['', ...CATS].map(c => `<button type="button" class="cat" data-cat="${esc(c)}" aria-pressed="${filters.cat === c}"><span class="ci">${icon(c || 'all')}</span>${c || 'Everything'}</button>`).join('')}</div>
- <div id="instslot"></div>
- <section class="strip" aria-label="Give an item"><div class="mini">${PEOPLE()}</div><div class="txt"><strong>Have something you don't use?</strong><p class="sub" id="gline">${city ? `Give it to a neighbour in ${esc(city)}. It takes a minute.` : 'Give it to someone who needs it. It takes a minute.'}</p><a class="btn sm" href="#/give">${icon('plus')}Give an item</a></div></section>
- <div id="kind"></div>
- <div id="alertask"></div>
- <div id="nudge"></div>
- <div id="ptcard"></div>
- <section id="asks" class="asks" hidden></section>
+  view(`<div class="hometop"><h1>Free in ${esc(city || landThe())}</h1><p>Give what you don't use. Ask for what you need.</p></div>
  ${homeTabs('free')}
- <div class="listhead"><h2>Free in ${esc(city || landThe())}</h2><div class="ctl">
-  ${city && areasOf(city).length ? `<select id="ar" aria-label="Area"><option value="">All areas</option>${opts(areasOf(city), filters.area)}</select>` : ''}
-  <select id="so" aria-label="Sort"><option value="new"${filters.sort === 'new' ? ' selected' : ''}>Newest</option><option value="soon"${filters.sort === 'soon' ? ' selected' : ''}>Leaving soon</option></select></div></div>
- <div class="chips citychips" id="cc" role="group" aria-label="City"></div>
  <div id="sitenote"></div>
- <div class="grid" id="list">${'<div class="skel"></div>'.repeat(8)}</div><div class="more" id="more"></div><div id="near"></div>
- <a class="needline" href="#/needs">${icon('hand')}<span class="grow"><b id="nl">People near you need things too</b><small>See what neighbours are asking for, or ask for something you need</small></span>${icon('next')}</a>
+ <div id="nudge"></div>
+ <div id="alertask"></div>
+ <form class="tools" id="tools" role="search" hidden>
+  <label class="tsearch">${icon('search')}<input id="q" type="search" maxlength="60" placeholder="Search" value="${esc(filters.q)}" aria-label="Search items" enterkeyhint="search"></label>
+  <select id="ct" aria-label="Category"><option value="">All categories</option>${opts(CATS, filters.cat)}</select>
+  ${city && areasOf(city).length ? `<select id="ar" aria-label="Area"><option value="">All areas</option>${opts(areasOf(city), filters.area)}</select>` : ''}
+  <select id="so" aria-label="Sort"><option value="new"${filters.sort === 'new' ? ' selected' : ''}>Newest</option><option value="soon"${filters.sort === 'soon' ? ' selected' : ''}>Leaving soon</option></select>
+ </form>
+ <div class="grid" id="list">${'<div class="skel"></div>'.repeat(4)}</div><div class="more" id="more"></div><div id="near"></div>
+ <section id="asks" class="asks" hidden></section>
+ <div id="ptcard"></div>
+ <div id="instslot"></div>
  <section class="words"><h2 class="t-sec">Words about giving</h2>${sliderHtml()}</section>
- <section class="how"><h2 class="t-sec">How Freelo works</h2><ol>
+ ${
+   user
+     ? ''
+     : `<section class="how"><h2 class="t-sec">How Freelo works</h2><ol>
   <li><b>Post a photo</b><small>Takes a minute and costs nothing</small></li>
   <li><b>Neighbours ask</b><small>You choose who gets it, no reasons needed</small></li>
-  <li><b>Chat and meet</b><small>Agree a public place and hand it over</small></li></ol>
-  <p class="safeline">${icon('shield')}<span>Names stay hidden until someone is chosen. Meet in public, in daylight, and never send money in advance.</span></p></section>`);
+  <li><b>Chat and meet</b><small>Agree a public place and hand it over</small></li></ol></section>`
+ }
+ <p class="safeline">${icon('shield')}<span>Names stay hidden until someone is chosen. Meet in public, in daylight, and never send money in advance.</span></p>`);
   startSlider();
   paintInstall();
   siteNote();
-  cityChips('items');
   homeNeeds();
-  nudges();
   pointsCard();
-  kindness();
-  alertLine();
-  inCity(db.from('needs').select('id', { count: 'exact', head: true }).eq('status', 'open'))
+  foundCount();
+  // one reminder at a time: something to do comes before turning on alerts
+  nudges().then(any => any || alertLine());
+  const filtered = () => !!(filters.q || filters.cat || filters.area);
+  $('#tools').hidden = !filtered();
+  inLand(db.from('items').select('id', { count: 'exact', head: true }).in('status', ['available', 'reserved']))
+    .eq('hidden', false)
     .gt('expires_at', new Date().toISOString())
     .then(({ count }) => {
-      const n = $('#nl');
-      if (n && count)
-        n.textContent = `${plural(count, 'person', 'people')} in ${city || landThe()} ${count === 1 ? 'needs' : 'need'} something`;
+      const t = $('#tools');
+      if (t) t.hidden = !(count >= TOOLS_FROM || filtered());
     });
-  db.rpc('stats').then(({ data }) => {
-    const g = $('#gline');
-    if (data && g && +data.given >= 10)
-      g.textContent = `${+data.given} things already found a new home. Yours could be next.`;
-  });
-  $('#sf').onsubmit = e => {
+  $('#tools').onsubmit = e => {
     e.preventDefault();
     filters.q = $('#q').value.trim().slice(0, 60);
     $('#q').blur();
     load();
   };
-  $('#ar') &&
-    ($('#ar').onchange = e => {
-      filters.area = e.target.value;
+  const pickers = { ct: 'cat', ar: 'area', so: 'sort' };
+  for (const [id, key] of Object.entries(pickers))
+    $('#' + id)?.addEventListener('change', e => {
+      filters[key] = e.target.value;
       load();
     });
-  $('#so').onchange = e => {
-    filters.sort = e.target.value;
-    load();
-  };
-  $$('[data-cat]').forEach(
-    b =>
-      (b.onclick = () => {
-        filters.cat = b.dataset.cat;
-        $$('[data-cat]').forEach(x => x.setAttribute('aria-pressed', x === b));
-        load();
-      }),
-  );
   load();
   onboarding();
 }
@@ -224,29 +212,26 @@ async function homeNeeds() {
 }
 // gentle reminders for the signed-in person: people waiting for an answer, and items that fit their needs
 async function nudges() {
-  if (!user) return;
+  if (!user) return false;
   const { data } = await db.rpc('my_nudges');
   const el = $('#nudge');
-  if (!el || !data) return;
-  el.innerHTML =
-    (data.got || [])
-      .map(
-        g =>
-          `<a class="needline nudge" href="#/chat/${+g.id}">${icon('check')}<span class="grow"><b>Did you get it? Please confirm</b><small class="title">${esc(g.title)}</small></span>${icon('next')}</a>`,
-      )
-      .join('') +
-    (data.waiting || [])
-      .map(
-        w =>
-          `<a class="needline nudge" href="#/mine">${icon('clock')}<span class="grow"><b>${plural(+w.n, 'person is', 'people are')} waiting for your answer</b><small class="title">${esc(w.title)}</small></span>${icon('next')}</a>`,
-      )
-      .join('') +
-    (data.matches || [])
-      .map(
-        m =>
-          `<a class="needline nudge" href="#/item/${+m.id}">${icon('heart')}<span class="grow"><b>Someone posted what you may need</b><small class="title">${esc(m.title)}</small><small class="ameta">${esc(m.area)}, ${esc(m.city)}</small></span>${icon('next')}</a>`,
-      )
-      .join('');
+  if (!el || !data) return false;
+  const rows = [
+    ...(data.got || []).map(
+      g =>
+        `<a class="needline nudge" href="#/chat/${+g.id}">${icon('check')}<span class="grow"><b>Did you get it? Please confirm</b><small class="title">${esc(g.title)}</small></span>${icon('next')}</a>`,
+    ),
+    ...(data.waiting || []).map(
+      w =>
+        `<a class="needline nudge" href="#/mine">${icon('clock')}<span class="grow"><b>${plural(+w.n, 'person is', 'people are')} waiting for your answer</b><small class="title">${esc(w.title)}</small></span>${icon('next')}</a>`,
+    ),
+    ...(data.matches || []).map(
+      m =>
+        `<a class="needline nudge" href="#/item/${+m.id}">${icon('heart')}<span class="grow"><b>Someone posted what you may need</b><small class="title">${esc(m.title)}</small><small class="ameta">${esc(m.area)}, ${esc(m.city)}</small></span>${icon('next')}</a>`,
+    ),
+  ];
+  el.innerHTML = rows[0] || '';
+  return !!rows[0];
 }
 async function siteNote() {
   const { data } = await db.rpc('site_notice');
@@ -319,5 +304,5 @@ async function load(more = false) {
 function cardHtml(i, showCity) {
   const src = photoUrl(i.photos?.[0]);
   return `<a class="card${i.status === 'reserved' ? ' held' : ''}" href="#/item/${+i.id}"><div class="ph">${src ? `<img loading="lazy" alt="" src="${esc(src)}">` : `<span class="noimg">${icon(i.category)}</span>`}${i.status && i.status !== 'available' ? `<span class="state">${i.status === 'reserved' ? 'Reserved' : 'Given'}</span>` : ''}</div>
-  <div class="body"><h3>${esc(i.title)}</h3>${i.description ? `<p class="snip">${esc(i.description)}</p>` : ''}<div class="meta">${icon('pin')}<span>${showCity ? `${esc(i.city)}, ${esc(i.area)}` : `${esc(i.area)}, ${ago(i.created_at)}`}</span></div>${showCity ? `<div class="meta">${icon('clock')}<span>${ago(i.created_at)}</span></div>` : ''}</div></a>`;
+  <div class="body"><h3>${esc(i.title)}</h3><div class="meta"><span>${esc(showCity ? i.city : i.area)}, ${ago(i.created_at)}</span></div></div></a>`;
 }
