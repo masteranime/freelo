@@ -83,8 +83,8 @@ function giveForm(old, need = null) {
         desc: '',
         cat: CATS.includes(need?.category) ? need.category : '',
         cond: 'Good',
-        country: need?.country || land,
-        city: need && (need.country !== 'PK' || AREAS[need.city]) ? need.city : formCity(),
+        country: need?.country || homeLand(),
+        city: need && (need.country !== 'PK' || AREAS[need.city]) ? need.city : homeCity(need?.country || homeLand()),
         area: '',
         behalf: false,
       };
@@ -173,7 +173,7 @@ function giveForm(old, need = null) {
       const list = areasOf(f.city, f.country),
         other = f.area && !list.includes(f.area);
       s.innerHTML = `<h1 class="t-page">Where is the pickup?</h1><p class="sub">Only the area is shown. You agree the exact public place in the chat.</p>
-    <label class="f" for="ci">City</label>${cityField('ci', f.city, f.country)}
+    ${old || need ? '' : landSwitch(f)}<label class="f" for="ci">City</label>${cityField('ci', f.city, f.country)}
     <label class="f" for="a">Area or sector</label>${list.length ? `<select id="a"><option value="">Choose your area</option>${opts(list, other ? '' : f.area)}<option value="__other"${other ? ' selected' : ''}>Other area</option></select>` : ''}
     <input id="ao" maxlength="60" placeholder="Type your area" value="${esc(other || !list.length ? f.area : '')}"${list.length && !other ? ' hidden' : ''} style="margin-top:8px" aria-label="Your area">
     <div class="preview" aria-label="Preview">${cardHtml({
@@ -189,6 +189,7 @@ function giveForm(old, need = null) {
       .replace(/<\/a>$/, '</div>')}</div>
     <label class="check"><input type="checkbox" id="bh"${f.behalf ? ' checked' : ''}> I am posting for someone who does not use Freelo, like a parent or a neighbour. They agreed.</label>
     <label class="check"><input type="checkbox" id="ok"${old ? ' checked' : ''}> This item is mine or theirs, it is legal and safe, and I am giving it free with no conditions.</label>`;
+      if (!old && !need) wireLandSwitch(f, paint);
       $('#bh').onchange = e => (f.behalf = e.target.checked);
       if (f.country !== 'PK') $('#ci').oninput = e => (f.city = e.target.value);
       else

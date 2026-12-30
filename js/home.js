@@ -131,16 +131,17 @@ function startSlider() {
 
 // Browse
 const PAGE = 24;
-const SEARCH_FROM = 9; // the search box stays away until there are enough items to need it
 function browse() {
   view(`<section id="asks" class="asks">${asksHtml('<div class="askcard wait"></div>'.repeat(3))}</section>
  <div id="sitenote"></div>
+ ${backLand()}
  <div id="nudge"></div>
  <div id="alertask"></div>
  <div class="cats" role="group" aria-label="Category">${['', ...CATS].map(c => `<button type="button" class="cat" data-cat="${esc(c)}" aria-pressed="${filters.cat === c}"><span class="ci">${icon(c || 'all')}</span>${c || 'Everything'}</button>`).join('')}</div>
  ${homeTabs('free')}
  <div class="listhead"><h1>Free in ${esc(city || landThe())}</h1><div class="ctl">
   ${city && areasOf(city).length ? `<select id="ar" aria-label="Area"><option value="">All areas</option>${opts(areasOf(city), filters.area)}</select>` : ''}
+  <button type="button" class="icon-btn sbtn" id="sb" aria-label="Search items" aria-expanded="${!!filters.q}" aria-controls="sf">${icon('search')}</button>
   <select id="so" aria-label="Sort"><option value="new"${filters.sort === 'new' ? ' selected' : ''}>Newest</option><option value="soon"${filters.sort === 'soon' ? ' selected' : ''}>Leaving soon</option></select></div></div>
  <form class="search" id="sf" role="search" hidden>${icon('search')}<input id="q" type="search" maxlength="60" placeholder="Search free items" value="${esc(filters.q)}" aria-label="Search items" enterkeyhint="search"></form>
  <div class="chips citychips" id="cc" role="group" aria-label="City"></div>
@@ -166,12 +167,21 @@ function browse() {
   nudges().then(any => any || alertLine());
   const form = $('#sf');
   form.hidden = !filters.q;
-  inLand(db.from('items').select('id', { count: 'exact', head: true }).in('status', ['available', 'reserved']))
-    .eq('hidden', false)
-    .gt('expires_at', new Date().toISOString())
-    .then(({ count }) => {
-      form.hidden = !(count >= SEARCH_FROM || filters.q);
-    });
+  // the search box stays closed until someone taps the small search icon
+  $('#sb').onclick = () => {
+    form.hidden = !form.hidden;
+    $('#sb').setAttribute('aria-expanded', !form.hidden);
+    if (!form.hidden) return $('#q').focus();
+    if (!filters.q) return;
+    filters.q = $('#q').value = '';
+    load();
+  };
+  $('#q').addEventListener('search', () => {
+    if ($('#q').value || !filters.q) return;
+    filters.q = '';
+    load();
+  });
+  $('#golandb')?.addEventListener('click', () => chooseLand(homeLand()));
   form.onsubmit = e => {
     e.preventDefault();
     filters.q = $('#q').value.trim().slice(0, 60);
@@ -284,10 +294,10 @@ async function load(more = false) {
       .gt('expires_at', new Date().toISOString())
       .order('status') // free things first, then the reserved ones
       .order(filters.sort === 'soon' ? 'expires_at' : 'created_at', { ascending: filters.sort === 'soon' });
-  const term = filters.q.replace(/[^\p{L}\p{N} -]/gu, ' ').trim();
+  const term = cleanTerm(filters.q);
   const pick = q => {
     if (filters.cat) q = q.eq('category', filters.cat);
-    if (term) q = q.or(`title.ilike.*${term}*,description.ilike.*${term}*`);
+    if (term) q = q.or(searchFilter(term, 'description'));
     return q;
   };
   let q = pick(inCity(base())).range(filters.page * PAGE, filters.page * PAGE + PAGE - 1);
@@ -312,12 +322,26 @@ async function load(more = false) {
   }
   const el = $('#list');
   if (!el) return;
+  if (term) rows = closest(rows, term, 'description');
   const html = rows.map(i => cardHtml(i, !city)).join('');
   if (more) el.insertAdjacentHTML('beforeend', html);
   else {
     el.innerHTML =
       html ||
-      `<div style="grid-column:1/-1">${emptyState('Nothing here yet', term || filters.cat || filters.area ? 'Try another search, category or area.' : 'Be the first in ' + esc(city || landThe()) + ' to give something away.', '<a class="btn" href="#/give">Give an item</a>')}<div id="lands"></div></div>`;
+      `<div style="grid-column:1/-1">${term ? emptyState('Nobody has posted this yet', 'Ask for it, and we tell you when someone has it. Your name is not shown.', askButton(filters.q)) : emptyState('Nothing here yet', filters.cat || filters.area ? 'Try another category or area.' : 'Be the first in ' + esc(city || landThe()) + ' to give something away.', '<a class="btn" href="#/give">Give an item</a>')}<div id="lands"></div><div id="like"></div></div>`;
+    if (!html && term) {
+      wireAsk(filters.q);
+      const cat = lookFor(term).cat;
+      if (cat && !filters.cat)
+        inCity(base())
+          .eq('category', cat)
+          .limit(4)
+          .then(({ data }) => {
+            const l = $('#like');
+            if (l && data?.length)
+              l.innerHTML = `<div class="listhead"><h2>Also in ${esc(cat)}</h2></div><div class="grid">${data.map(i => cardHtml(i, !city)).join('')}</div>`;
+          });
+    }
     if (!html && !city && !term && !filters.cat) busyLands();
   }
   $('#more').innerHTML =

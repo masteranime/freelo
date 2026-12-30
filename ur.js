@@ -3,6 +3,9 @@
    Text written by people (titles, descriptions, chat) is never changed. */
 (() => {
  const D = Object.assign(Object.create(null), {
+"Nobody has posted this yet": "یہ چیز ابھی کسی نے نہیں لگائی",
+"Ask for it, and we tell you when someone has it. Your name is not shown.": "اسے مانگیں، جب کسی کے پاس ہوگی ہم بتا دیں گے۔ آپ کا نام نظر نہیں آئے گا۔",
+"Try another category or area.": "کوئی اور قسم یا علاقہ دیکھیں۔",
 "Contact Freelo": "Freelo سے رابطہ",
 "A question, an idea, or want to work with us? Write to us, we read every message.": "کوئی سوال، مشورہ، یا ہمارے ساتھ کام کرنا چاہتے ہیں؟ ہمیں لکھیں، ہم ہر پیغام پڑھتے ہیں۔",
 "Email us": "ای میل کریں",
@@ -1176,6 +1179,11 @@
  const who = s => { const m = /^Neighbour (\d+)$/.exec(s); return m ? 'پڑوسی ' + m[1] : s === 'Neighbour' ? 'پڑوسی' : iso(s); };
  const list = s => s.split(', ').map(p => tr(p) || iso(p)).join('، ');
  const RULES = [
+  [/^Also in (.+)$/, m => (tr(m[1]) || iso(m[1])) + ' میں یہ بھی ہے'],
+  [/^Posting in (.+)\.$/, m => place(m[1]) + ' میں پوسٹ ہو رہی ہے۔'],
+  [/^Post in (.+) instead$/, m => place(m[1]) + ' میں پوسٹ کریں'],
+  [/^You are looking at (.+)\.$/, m => 'آپ ' + place(m[1]) + ' دیکھ رہے ہیں۔'],
+  [/^Back to (?!chats)(.+)$/, m => place(m[1]) + ' پر واپس جائیں'],
   [/^The giver cancelled "(.+)"\. We are sorry\. You can ask for other items\.$/, m => 'دینے والے نے (' + iso(m[1]) + ') دینا منسوخ کر دیا۔ ہمیں افسوس ہے۔ آپ دوسری چیزیں مانگ سکتے ہیں۔'],
   [/^The other person does not need "(.+)" any more\. It is showing to everyone again\.$/, m => 'دوسرے شخص کو (' + iso(m[1]) + ') کی اب ضرورت نہیں۔ یہ دوبارہ سب کو نظر آ رہی ہے۔'],
   [/^This is in (.+), far from you\. You can ask for it by courier and pay only the courier\.$/, m => 'یہ ' + place(m[1]) + ' میں ہے، آپ سے دور۔ آپ اسے کوریئر سے منگوا سکتے ہیں، صرف کوریئر کے پیسے دینے ہوں گے۔'],

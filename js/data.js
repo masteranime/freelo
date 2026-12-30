@@ -8,7 +8,7 @@ const db = supabase.createClient(
   { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } },
 );
 const HOME = location.origin + '/';
-const APP_VERSION = '?v=29';
+const APP_VERSION = '?v=30';
 const VAPID = 'BIOV05DXXLaBaTXE_6cRGKOC7Dq408gVJu7GqERNBraj9peSIoEHIKcg2rpYxXLmhWf834vOcM8c0DaNnUMuu7M';
 
 const AREAS = {

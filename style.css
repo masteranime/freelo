@@ -3912,3 +3912,35 @@ html[lang='ur'] .l-ur {
   font-size: 0.92rem;
   overflow-wrap: anywhere;
 }
+
+/* search */
+.listhead .sbtn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  flex: none;
+  box-shadow: var(--hair);
+}
+.listhead .sbtn[aria-expanded='true'] {
+  background: var(--tint);
+}
+.btn.askfor {
+  max-width: 100%;
+}
+.askfor .cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#like {
+  text-align: left;
+}
+[dir='rtl'] #like {
+  text-align: right;
+}
+.sitenote.away {
+  margin: 16px 0 0;
+}
+.landsw {
+  margin: 16px 0 0;
+}

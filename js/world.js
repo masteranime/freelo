@@ -75,7 +75,7 @@ function nearTo(name) {
 }
 const cityField = (id, value, c = land) =>
   c === 'PK'
-    ? `<select id="${id}">${opts(CITIES, value)}</select>`
+    ? `<select id="${id}">${value ? '' : '<option value="">Choose your city</option>'}${opts(CITIES, value)}</select>`
     : `<input id="${id}" list="${id}-list" maxlength="40" autocomplete="off" placeholder="Type your city or town" value="${esc(value)}"><datalist id="${id}-list">${citiesOf(
         c,
       )

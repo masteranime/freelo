@@ -33,10 +33,10 @@ async function loadNeeds(more = false) {
       .eq('status', 'open')
       .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false });
-  const term = needFilters.q.replace(/[^\p{L}\p{N} -]/gu, ' ').trim();
+  const term = cleanTerm(needFilters.q);
   const pick = q => {
     if (needFilters.cat) q = q.eq('category', needFilters.cat);
-    if (term) q = q.or(`title.ilike.*${term}*,details.ilike.*${term}*`);
+    if (term) q = q.or(searchFilter(term, 'details'));
     return q;
   };
   const q = pick(inCity(base())).range(needFilters.page * PAGE, needFilters.page * PAGE + PAGE - 1);
@@ -60,6 +60,7 @@ async function loadNeeds(more = false) {
   }
   const el = $('#nl2');
   if (!el) return;
+  if (term) rows = closest(rows, term, 'details');
   const html = rows.map(needRow).join('');
   if (more) el.insertAdjacentHTML('beforeend', html);
   else {
@@ -70,8 +71,9 @@ async function loadNeeds(more = false) {
         term || needFilters.cat
           ? 'Try another word or category.'
           : 'Need a heater, school books or a cot? Ask here. Your name is not shown.',
-        '<a class="btn" href="#/ask">Ask for something</a>',
+        term ? askButton(needFilters.q) : '<a class="btn" href="#/ask">Ask for something</a>',
       );
+    if (term && !html) wireAsk(needFilters.q);
   }
   $('#nm').innerHTML = rows.length === PAGE ? '<button class="btn line" type="button" id="nmb">Show more</button>' : '';
   $('#nmb')?.addEventListener('click', () => loadNeeds(true));
@@ -196,6 +198,8 @@ async function ask(id) {
         ),
       );
   }
+  const draft = old ? null : takeAsk();
+  if (draft) dropAsk();
   const f = old
     ? {
         title: old.title,
@@ -205,7 +209,14 @@ async function ask(id) {
         city: old.city,
         area: old.area,
       }
-    : { title: '', desc: '', cat: '', country: land, city: formCity(), area: '' };
+    : {
+        title: draft?.title || '',
+        desc: '',
+        cat: draft?.cat || '',
+        country: homeLand(),
+        city: homeCity(homeLand()),
+        area: '',
+      };
   await loadCities(f.country);
   const paint = keep => {
     const list = areasOf(f.city, f.country),
@@ -215,13 +226,14 @@ async function ask(id) {
    <label class="f" for="t">I need</label><input id="t" maxlength="80" placeholder="For example: room heater" value="${esc(f.title)}">
    <label class="f" for="d">Details (optional)</label><textarea id="d" rows="3" maxlength="800" placeholder="Size, type, or when you need it. Do not write your home address or phone number.">${esc(f.desc)}</textarea>
    <label class="f">Category</label><div class="catgrid" id="cg">${CATS.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${f.cat === c}">${icon(c)}${esc(c)}</button>`).join('')}</div>
-   <label class="f" for="ci">City</label>${cityField('ci', f.city, f.country)}
+   ${old ? '' : landSwitch(f)}<label class="f" for="ci">City</label>${cityField('ci', f.city, f.country)}
    <label class="f" for="a">Area or sector</label>${list.length ? `<select id="a"><option value="">Choose your area</option>${opts(list, other ? '' : f.area)}<option value="__other"${other ? ' selected' : ''}>Other area</option></select>` : ''}
    <input id="ao" maxlength="60" placeholder="Type your area" value="${esc(other || !list.length ? f.area : '')}"${list.length && !other ? ' hidden' : ''} style="margin-top:8px" aria-label="Your area">
    <div class="note"><b>Please remember:</b> ask for things, not money. No medicines, weapons, SIMs or documents. You can have 5 open needs at one time.</div></div>
    <div class="footbar"><div class="in"><a class="btn line" href="${old ? '#/mine' : '#/needs'}">Cancel</a><button class="btn" id="nx" type="button">${old ? 'Save changes' : 'Ask neighbours'}</button></div></div>`,
       { bar: true, keepScroll: keep },
     );
+    if (!old) wireLandSwitch(f, paint);
     $('#t').oninput = e => (f.title = e.target.value);
     $('#d').oninput = e => (f.desc = e.target.value);
     $$('#cg button').forEach(
