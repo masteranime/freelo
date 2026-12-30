@@ -10,11 +10,13 @@ function go() {
   const nav =
     name === 'item' || name === 'edit'
       ? ''
-      : name === 'need' || name === 'ask'
-        ? 'needs'
-        : name === 'offers'
-          ? 'mine'
-          : name;
+      : name === 'found'
+        ? 'browse'
+        : name === 'need' || name === 'ask'
+          ? 'needs'
+          : name === 'offers'
+            ? 'mine'
+            : name;
   $$('[data-nav]').forEach(a => {
     a.classList.toggle('on', a.dataset.nav === nav);
     if (a.dataset.nav === nav) a.setAttribute('aria-current', 'page');
@@ -42,6 +44,7 @@ function go() {
     rules,
     why,
     points,
+    found,
   };
   (pages[name] || browse)();
   app.focus({ preventScroll: true });

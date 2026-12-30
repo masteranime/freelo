@@ -183,7 +183,7 @@ async function mine() {
         .map(r => {
           const src = photoUrl(r.items?.photos?.[0]);
           return `<div class="row">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${icon(r.items?.category)}</span>`}
-   <div class="grow"><a class="title" href="#/item/${+r.item_id}">${esc(r.items?.title || 'Item')}</a><div class="small">${icon('pin')} ${esc(r.items?.area || '')}</div><div style="margin-top:4px">${PILL[r.status] || ''}</div>
+   <div class="grow"><a class="title" href="#/item/${+r.item_id}">${esc(r.items?.title || 'Item')}</a><div class="small">${icon('pin')} ${esc(r.items?.area || '')}</div><div style="margin-top:4px">${r.status === 'pending' && r.items?.status === 'reserved' ? '<span class="pill wait">Reserved for someone else</span>' : PILL[r.status] || ''}</div>
     <div class="acts">${r.status === 'accepted' ? `<a class="btn sm" href="#/chat/${+r.id}">${icon('chat')}Open chat</a>` : ''}${r.status === 'pending' ? `<button type="button" class="linkbtn" data-cancel="${+r.id}">Cancel request</button>` : ''}</div></div></div>`;
         })
         .join('') ||

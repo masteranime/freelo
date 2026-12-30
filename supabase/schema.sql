@@ -196,3 +196,8 @@ create policy photo_add on storage.objects for insert to authenticated
  with check (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text and public.ok_user());
 create policy photo_del on storage.objects for delete to authenticated
  using (bucket_id = 'photos' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- v20: reserved items stay visible with a tag, and the "Found a home" counter
+alter table public.items add column if not exists given_at timestamptz; -- set only by trigger zz_given_at
+-- i_read now allows status in ('available','reserved') with the same safety checks
+-- public.kindness(land): counts and cards of awarded items, never names, areas or person ids

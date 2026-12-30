@@ -56,7 +56,10 @@ async function item(id) {
       : `<div class="status">This is your item. ${i.status === 'available' ? 'People can ask for it now.' : 'Status: ' + esc(i.status) + '.'}</div>`;
   } else if (i.hidden) status = `<div class="status no">This post is hidden while the Freelo team checks it.</div>`;
   else if (myReq) {
-    const [cls, text] = REQ_TEXT[myReq.status] || REQ_TEXT.pending;
+    const [cls, text] =
+      myReq.status === 'pending' && i.status === 'reserved'
+        ? ['wait', 'The giver chose someone else for now. You stay on the list, in case the plan changes.']
+        : REQ_TEXT[myReq.status] || REQ_TEXT.pending;
     status = `<div class="status ${cls}">${text}</div>`;
     if (myReq.status === 'accepted')
       action = `<a class="btn" href="#/chat/${+myReq.id}">${icon('chat')}Open chat with the giver</a>`;
@@ -67,7 +70,7 @@ async function item(id) {
   } else if (i.status === 'available' && !i.hidden)
     action = `<button class="btn" id="ask" type="button">${icon('heart')}Ask for this item</button>`;
   else
-    status = `<div class="status no">This item is already ${i.status === 'given' ? 'given to' : 'reserved for'} someone.</div>`;
+    status = `<div class="status no">${i.status === 'given' ? 'This item is already given to someone.' : 'This item is reserved for someone. If the plan changes, it will be free to ask for again.'}</div>`;
   const shareBtn = `<button class="icon-btn" id="share" type="button" aria-label="Share this item">${icon('share')}</button>`;
   view(
     `<div class="item">

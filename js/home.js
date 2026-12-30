@@ -138,7 +138,9 @@ function browse() {
  <section class="strip" aria-label="Give an item"><div class="mini">${PEOPLE()}</div><div class="txt"><strong>Have something you don't use?</strong><p class="sub" id="gline">${city ? `Give it to a neighbour in ${esc(city)}. It takes a minute.` : 'Give it to someone who needs it. It takes a minute.'}</p><a class="btn sm" href="#/give">${icon('plus')}Give an item</a></div></section>
  <div id="nudge"></div>
  <div id="ptcard"></div>
+ <section id="kind" hidden></section>
  <section id="asks" class="asks" hidden></section>
+ ${homeTabs('free')}
  <div class="listhead"><h2>Free in ${esc(city || landThe())}</h2><div class="ctl">
   ${city && areasOf(city).length ? `<select id="ar" aria-label="Area"><option value="">All areas</option>${opts(areasOf(city), filters.area)}</select>` : ''}
   <select id="so" aria-label="Sort"><option value="new"${filters.sort === 'new' ? ' selected' : ''}>Newest</option><option value="soon"${filters.sort === 'soon' ? ' selected' : ''}>Leaving soon</option></select></div></div>
@@ -158,6 +160,7 @@ function browse() {
   homeNeeds();
   nudges();
   pointsCard();
+  kindness();
   inCity(db.from('needs').select('id', { count: 'exact', head: true }).eq('status', 'open'))
     .gt('expires_at', new Date().toISOString())
     .then(({ count }) => {
@@ -265,9 +268,10 @@ async function load(more = false) {
     db
       .from('items')
       .select('id,title,description,category,area,city,photos,condition,created_at,status')
-      .eq('status', 'available')
+      .in('status', ['available', 'reserved'])
       .eq('hidden', false)
       .gt('expires_at', new Date().toISOString())
+      .order('status') // free things first, then the reserved ones
       .order(filters.sort === 'soon' ? 'expires_at' : 'created_at', { ascending: filters.sort === 'soon' });
   const term = filters.q.replace(/[^\p{L}\p{N} -]/gu, ' ').trim();
   const pick = q => {
@@ -311,6 +315,6 @@ async function load(more = false) {
 }
 function cardHtml(i, showCity) {
   const src = photoUrl(i.photos?.[0]);
-  return `<a class="card" href="#/item/${+i.id}"><div class="ph">${src ? `<img loading="lazy" alt="" src="${esc(src)}">` : `<span class="noimg">${icon(i.category)}</span>`}${i.status && i.status !== 'available' ? `<span class="state">${esc(i.status)}</span>` : ''}</div>
+  return `<a class="card${i.status === 'reserved' ? ' held' : ''}" href="#/item/${+i.id}"><div class="ph">${src ? `<img loading="lazy" alt="" src="${esc(src)}">` : `<span class="noimg">${icon(i.category)}</span>`}${i.status && i.status !== 'available' ? `<span class="state">${i.status === 'reserved' ? 'Reserved' : 'Given'}</span>` : ''}</div>
   <div class="body"><h3>${esc(i.title)}</h3>${i.description ? `<p class="snip">${esc(i.description)}</p>` : ''}<div class="meta">${icon('pin')}<span>${showCity ? `${esc(i.city)}, ${esc(i.area)}` : `${esc(i.area)}, ${ago(i.created_at)}`}</span></div>${showCity ? `<div class="meta">${icon('clock')}<span>${ago(i.created_at)}</span></div>` : ''}</div></a>`;
 }
