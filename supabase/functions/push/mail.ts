@@ -55,7 +55,7 @@ export function build(job: Job) {
   const title = clean(String(job.title ?? ''));
   const url = HOME + '?from=email#/' + (job.kind === 'offer' ? 'offers' : 'chat/' + Number(job.request));
   const ask = `${job.faith ? 'Telling others about something good is sadqa too.' : 'One small post can help many more people.'} Please write a few words about Freelo on your social media.`;
-  const words = 'I used Freelo to pass on a good thing for free. No money, no ads. You can give or find things near you: ' + HOME + '?from=share';
+  const words = 'I used Freelo to pass on a good thing for free. No money involved. You can give or find things near you: ' + HOME + '?from=share';
   const links = [
     ['WhatsApp', 'https://wa.me/?text=' + encodeURIComponent(words)],
     ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(HOME + '?from=share')],

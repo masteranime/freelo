@@ -146,7 +146,7 @@
 "Change city": "شہر بدلیں",
 "Sign in": "سائن ان",
 "Your profile": "آپ کا پروفائل",
-"Freelo is free for everyone. No ads, no selling.": "Freelo سب کے لیے مفت ہے۔ نہ اشتہار، نہ خرید و فروخت۔",
+"Freelo is free for everyone. No money, no selling.": "Freelo سب کے لیے مفت ہے۔ نہ پیسے، نہ خرید و فروخت۔",
 "Why we give": "ہم کیوں دیتے ہیں",
 "Rules and safety": "اصول اور حفاظت",
 "Privacy": "پرائیویسی",
