@@ -1,4 +1,4 @@
-Contact: mailto:shaheerawan001@gmail.com
+Contact: mailto:freeloglobal@gmail.com
 Expires: 2027-12-26T00:00:00.000Z
 Preferred-Languages: en, ur
 Canonical: https://freelo-rho.vercel.app/.well-known/security.txt

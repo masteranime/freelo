@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
     const { data, error } = await sb.rpc('push_config');
     if (error || !data) return new Response('Config error', { status: 500 });
     cfg = data as Record<string, string>;
-    webpush.setVapidDetails('mailto:shaheerawan001@gmail.com', cfg.vapid_public, cfg.vapid_private);
+    webpush.setVapidDetails('mailto:freeloglobal@gmail.com', cfg.vapid_public, cfg.vapid_private);
   }
   if (!same(req.headers.get('x-push-secret') ?? '', cfg.push_secret)) return new Response('Unauthorized', { status: 401 });
   let body: { user_id?: string; title?: string; body?: string; url?: string; mail?: number };
