@@ -32,6 +32,8 @@ async function prof() {
    <a class="setrow" href="#/points">${icon('star')}<div class="grow"><b>Points</b><small>See your points and invite a friend</small></div>${icon('next')}</a>
    <a class="setrow" href="#/why">${icon('book')}<div class="grow"><b>Why we give</b></div>${icon('next')}</a>
    <a class="setrow" href="#/rules">${icon('shield')}<div class="grow"><b>Rules and safety</b></div>${icon('next')}</a>
+   <a class="setrow" href="mailto:${MAIL}">${icon('send')}<div class="grow"><b>Email Freelo</b><small dir="ltr">${MAIL}</small></div>${icon('next')}</a>
+   <a class="setrow" href="${LINKEDIN}" target="_blank" rel="noopener noreferrer">${icon('linkedin')}<div class="grow"><b>Freelo on LinkedIn</b><small>News, ideas and working together</small></div>${icon('next')}</a>
    <a class="setrow" href="/privacy.html">${icon('info')}<div class="grow"><b>Privacy policy</b></div>${icon('next')}</a>
    <button type="button" class="setrow" id="out" style="width:100%;border:0;background:none;text-align:left;cursor:pointer;font:inherit">${icon('logout')}<div class="grow"><b>Sign out</b></div></button>
   </div>

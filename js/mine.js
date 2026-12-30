@@ -71,7 +71,7 @@ async function mine() {
            );
          return `<div class="ask"><span class="avatar" style="width:36px;height:36px;cursor:default">${chosen ? avatarHtml(r.name, r.avatar) : icon('user')}</span><div class="grow"><div class="who">${name} <span class="small">${r.status === 'offered' ? 'offered' : 'asked'} ${ago(r.created_at)}</span></div>
       ${r.card ? `<div class="trustline">${icon(r.card.google ? 'verified' : 'user')}<span>${trustHtml(r.card, 'asker')}</span></div>` : ''}${r.courier ? `<div class="far">${icon('box')}<span>${r.to ? `By courier to ${esc(r.to)}. They pay the courier.` : 'By courier. They pay the courier.'}</span></div>` : ''}${r.note ? `<div class="msg">${esc(r.note)}</div>` : ''}
-      <div class="acts">${r.status === 'accepted' ? `<a class="btn sm" href="#/chat/${+r.id}">${icon('chat')}Open chat</a><button type="button" class="linkbtn" data-cancel="${+r.id}">Cancel handover</button>` : r.status === 'offered' ? `<button type="button" class="linkbtn" data-cancel="${+r.id}">Take back my offer</button>` : i.status === 'available' ? `<button type="button" class="btn sm" data-acc="${+r.id}" data-name="${name}"${r.courier ? ' data-courier' : ''}>Give to ${name}</button><button type="button" class="linkbtn" data-dec="${+r.id}">Not this time</button>` : ''}</div></div></div>`;
+      <div class="acts">${r.status === 'accepted' ? `<a class="btn sm" href="#/chat/${+r.id}">${icon('chat')}Open chat</a><button type="button" class="linkbtn" data-stop="${+r.id}">Cancel handover</button>` : r.status === 'offered' ? `<button type="button" class="linkbtn" data-cancel="${+r.id}">Take back my offer</button>` : i.status === 'available' ? `<button type="button" class="btn sm" data-acc="${+r.id}" data-name="${name}"${r.courier ? ' data-courier' : ''}>Give to ${name}</button><button type="button" class="linkbtn" data-dec="${+r.id}">Not this time</button>` : ''}</div></div></div>`;
        })
        .join('')}
     </div>`;
@@ -278,6 +278,7 @@ async function mine() {
         again();
       }),
   );
+  $$('[data-stop]', el).forEach(b => (b.onclick = () => cancelSheet(+b.dataset.stop, true, again)));
   $$('[data-given]', el).forEach(b => (b.onclick = () => markGiven(+b.dataset.given)));
   wireOffers(el, () => again());
   $$('[data-nrenew]', el).forEach(

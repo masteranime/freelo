@@ -22,5 +22,12 @@ function rules() {
  <h2>For receivers</h2><ul><li>Items are given as they are, with no guarantee from Freelo or the giver. Check every item yourself, especially electronics, appliances, baby items and food.</li><li>Only ask for what you really need, and come on time.</li><li>Cancel your request if you no longer need it, so someone else can get it. Your point comes back.</li><li>If you can't come, tell the giver in the chat and cancel. If you don't come and say nothing, the item goes to the next person and you lose the point. One mistake is forgiven. From the second one, givers see it for 90 days.</li></ul>
  <h2>Staying safe</h2><ul><li>You must be 14 or older. If you are under 18, ask a parent or guardian first, and take an adult with you to every pickup.</li><li>You can report any post or person. The Freelo team checks every report, and can read a chat only when someone in it reports it.</li><li>Meet in a public place in daylight and bring someone with you.</li><li>The item is free. If you both choose delivery, the receiver pays only the courier, when the item arrives. Never send money in advance, and report anyone who asks.</li><li>If you are in different cities, choose a courier with "To Pay" parcels. The receiver pays at the courier office and can collect it there, so nobody has to share a home address.</li><li>Your photo is hidden unless you turn it on. You can block anyone from the chat.</li><li>Only share a meeting point when you are at a public place, never your home.</li></ul>
  <p>Read our <a href="/privacy.html">privacy policy</a>.</p>
+ ${contactCard()}
  <p><a class="btn" href="#/">Start browsing</a></p></article>`);
 }
+// the only two ways to reach the Freelo team
+const MAIL = 'freeloglobal@gmail.com';
+const LINKEDIN = 'https://www.linkedin.com/company/freelo-pass-good-things-on/';
+const contactCard = () =>
+  `<section class="contact" id="contact"><h2 class="t-sec">Contact Freelo</h2><p class="sub">A question, an idea, or want to work with us? Write to us, we read every message.</p>
+  <div class="links"><a class="btn sm" href="mailto:${MAIL}">${icon('send')}Email us</a><a class="btn sm line" href="${LINKEDIN}" target="_blank" rel="noopener noreferrer">${icon('linkedin')}LinkedIn</a></div><a class="cmail" dir="ltr" href="mailto:${MAIL}">${MAIL}</a></section>`;

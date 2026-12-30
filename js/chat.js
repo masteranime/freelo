@@ -271,18 +271,7 @@ async function chat(id) {
     });
     $('#o-cancel')?.addEventListener('click', async () => {
       dlg.close();
-      if (
-        !(await confirmBox(
-          'Cancel this handover?',
-          giver ? 'The item will be available for others again.' : 'The giver will be able to choose someone else.',
-          'Yes, cancel',
-          true,
-        ))
-      )
-        return;
-      await run(db.from('requests').delete().eq('id', id));
-      toast('Cancelled');
-      location.hash = '#/chats';
+      cancelSheet(id, giver, () => (location.hash = '#/chats'));
     });
     $('#o-block').onclick = async () => {
       dlg.close();

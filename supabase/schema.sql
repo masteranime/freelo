@@ -209,3 +209,4 @@ alter table public.items add column if not exists given_at timestamptz; -- set o
 -- v28: requests.courier and requests.sent_at (item goes by courier, the receiver pays it), private.far_fits() and
 -- private.sendable(), on_item_match() also tells people in other cities, on_need_match() tells givers about a new need,
 -- public.my_matches() both ways without names, public.mark_sent()
+-- v29: private.cancels (reason of every cancelled handover, admin only, 90 days), public.cancel_handover(), public.admin_cancels()

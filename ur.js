@@ -3,6 +3,26 @@
    Text written by people (titles, descriptions, chat) is never changed. */
 (() => {
  const D = Object.assign(Object.create(null), {
+"Contact Freelo": "Freelo سے رابطہ",
+"A question, an idea, or want to work with us? Write to us, we read every message.": "کوئی سوال، مشورہ، یا ہمارے ساتھ کام کرنا چاہتے ہیں؟ ہمیں لکھیں، ہم ہر پیغام پڑھتے ہیں۔",
+"Email us": "ای میل کریں",
+"LinkedIn": "لنکڈ اِن",
+"Contact": "رابطہ",
+"Email Freelo": "Freelo کو ای میل کریں",
+"Freelo on LinkedIn": "Freelo لنکڈ اِن پر",
+"News, ideas and working together": "خبریں، مشورے اور ساتھ کام کرنا",
+"The item will be available for others again. The chat is deleted.": "چیز دوبارہ سب کو نظر آئے گی۔ چیٹ حذف ہو جائے گی۔",
+"The giver will be able to choose someone else. The chat is deleted.": "دینے والا کسی اور کو چن سکے گا۔ چیٹ حذف ہو جائے گی۔",
+"Why are you cancelling?": "آپ کیوں منسوخ کر رہے ہیں؟",
+"Delivery problem": "ڈیلیوری کا مسئلہ",
+"They did not reply": "انہوں نے جواب نہیں دیا",
+"I changed my mind": "میرا ارادہ بدل گیا",
+"I felt unsafe": "مجھے محفوظ نہیں لگا",
+"Something else": "کوئی اور وجہ",
+"If someone asked for money or was rude, please report them first. Open the chat, tap the three dots, then Report.": "اگر کسی نے پیسے مانگے یا بدتمیزی کی تو پہلے شکایت کریں۔ چیٹ کھولیں، تین نقطے دبائیں، پھر شکایت کریں۔",
+"They will be told it was cancelled. Only the Freelo team sees the reason.": "انہیں بتایا جائے گا کہ یہ منسوخ ہو گئی۔ وجہ صرف Freelo ٹیم دیکھے گی۔",
+"Keep it": "رہنے دیں",
+"This handover is already closed": "یہ پہلے ہی بند ہو چکا ہے",
 "Someone has what you may need": "کسی کے پاس وہ چیز ہے جو شاید آپ کو چاہیے",
 "Someone needs what you posted": "کسی کو آپ کی چیز کی ضرورت ہے",
 "Far from you, it can come by courier": "آپ سے دور ہے، کوریئر سے آ سکتی ہے",
@@ -1156,6 +1176,8 @@
  const who = s => { const m = /^Neighbour (\d+)$/.exec(s); return m ? 'پڑوسی ' + m[1] : s === 'Neighbour' ? 'پڑوسی' : iso(s); };
  const list = s => s.split(', ').map(p => tr(p) || iso(p)).join('، ');
  const RULES = [
+  [/^The giver cancelled "(.+)"\. We are sorry\. You can ask for other items\.$/, m => 'دینے والے نے (' + iso(m[1]) + ') دینا منسوخ کر دیا۔ ہمیں افسوس ہے۔ آپ دوسری چیزیں مانگ سکتے ہیں۔'],
+  [/^The other person does not need "(.+)" any more\. It is showing to everyone again\.$/, m => 'دوسرے شخص کو (' + iso(m[1]) + ') کی اب ضرورت نہیں۔ یہ دوبارہ سب کو نظر آ رہی ہے۔'],
   [/^This is in (.+), far from you\. You can ask for it by courier and pay only the courier\.$/, m => 'یہ ' + place(m[1]) + ' میں ہے، آپ سے دور۔ آپ اسے کوریئر سے منگوا سکتے ہیں، صرف کوریئر کے پیسے دینے ہوں گے۔'],
   [/^This person is in (.+)\. You can still help: give the item to a courier, and they pay the courier\.$/, m => 'یہ شخص ' + place(m[1]) + ' میں ہے۔ آپ پھر بھی مدد کر سکتے ہیں: چیز کوریئر کو دیں، پیسے وہ دیں گے۔'],
   [/^By courier to (.+)\. They pay the courier\.$/, m => 'کوریئر سے ' + place(m[1]) + ' جائے گی۔ کوریئر کے پیسے وہ دیں گے۔'],

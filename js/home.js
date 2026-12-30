@@ -149,6 +149,7 @@ function browse() {
  <div id="ptcard"></div>
  <div id="instslot"></div>
  <section class="words"><h2 class="t-sec">Words about giving</h2>${sliderHtml()}</section>
+ ${contactCard()}
  <section class="how"><h2 class="t-sec">How Freelo works</h2><ol>
   <li><b>Post a photo</b><small>Takes a minute and costs nothing</small></li>
   <li><b>Neighbours ask</b><small>You choose who gets it, no reasons needed</small></li>
@@ -260,7 +261,7 @@ async function siteNote() {
   const el = $('#sitenote');
   if (!el) return;
   const paused = profile?.blocked
-    ? `<div class="sitenote stop">${icon('info')}<span>Your account is paused, so you can not post, ask or chat. Email <a href="mailto:shaheerawan001@gmail.com">the Freelo team</a> if this is a mistake.</span></div>`
+    ? `<div class="sitenote stop">${icon('info')}<span>Your account is paused, so you can not post, ask or chat. Email <a href="mailto:freeloglobal@gmail.com">the Freelo team</a> if this is a mistake.</span></div>`
     : '';
   el.innerHTML =
     paused +

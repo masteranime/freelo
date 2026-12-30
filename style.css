@@ -3885,3 +3885,30 @@ html[lang='ur'] .l-ur {
 [dir='rtl'] .csteps {
   padding: 0 22px 0 0;
 }
+#cw .seg.how {
+  margin: 0 0 14px;
+}
+
+/* contact */
+.contact {
+  background: var(--surface);
+  box-shadow: var(--hair);
+  border-radius: var(--r-m);
+  padding: 18px;
+  margin: 28px 0;
+}
+.contact h2 {
+  margin: 0 0 4px;
+}
+.contact .links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 14px 0 10px;
+}
+.contact .cmail {
+  display: inline-block;
+  color: var(--green);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}

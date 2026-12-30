@@ -53,3 +53,46 @@ function sentSheet(id, after) {
     }
   };
 }
+// cancelling asks for one reason, so the Freelo team can fix what goes wrong
+const CANCEL_WHY = {
+  delivery: 'Delivery problem',
+  noreply: 'They did not reply',
+  mind: 'I changed my mind',
+  unsafe: 'I felt unsafe',
+  other: 'Something else',
+};
+function cancelSheet(id, giver, after) {
+  let why = '';
+  sheet(`<h2>Cancel this handover?</h2><p class="sub">${giver ? 'The item will be available for others again.' : 'The giver will be able to choose someone else.'} The chat is deleted.</p>
+  <form id="cw"><label class="f">Why are you cancelling?</label><div class="seg how" id="cwhy">${Object.entries(
+    CANCEL_WHY,
+  )
+    .map(([k, t]) => `<button type="button" data-w="${k}" aria-pressed="false">${t}</button>`)
+    .join('')}</div>
+  <p class="status wait" id="cunsafe" hidden>If someone asked for money or was rude, please report them first. Open the chat, tap the three dots, then Report.</p>
+  <textarea id="cnote2" rows="2" maxlength="200" placeholder="Anything else (optional)" aria-label="Anything else (optional)"></textarea>
+  <p class="small">They will be told it was cancelled. Only the Freelo team sees the reason.</p>
+  <div class="actions"><button class="btn danger">Yes, cancel</button><button class="btn line" type="button" data-act="close">Keep it</button></div></form>`);
+  $$('#cwhy button').forEach(
+    b =>
+      (b.onclick = () => {
+        why = b.dataset.w;
+        $$('#cwhy button').forEach(x => x.setAttribute('aria-pressed', x === b));
+        $('#cunsafe').hidden = why !== 'unsafe';
+      }),
+  );
+  $('#cw').onsubmit = async e => {
+    e.preventDefault();
+    if (!why) return toast('Pick a reason');
+    const b = $('.btn.danger', e.target);
+    b.disabled = true;
+    try {
+      await run(db.rpc('cancel_handover', { r: id, why, note: $('#cnote2').value.trim() || null }));
+      dlg.close();
+      toast('Cancelled');
+      after();
+    } catch {
+      b.disabled = false;
+    }
+  };
+}

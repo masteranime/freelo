@@ -68,8 +68,18 @@ const STEP = {
   offer: ['wait', 'Offer, waiting for a yes'],
   given: ['done', 'Given'],
 };
+const CWHY = {
+  delivery: 'Delivery problem',
+  noreply: 'The other person did not reply',
+  mind: 'Changed their mind',
+  unsafe: 'Felt unsafe',
+  missed: 'The other person did not come',
+  other: 'Something else',
+  none: 'No reason given',
+};
 async function adHand(el, more = false) {
   if (!more) adminView.hoff = 0;
+  if (adminView.hf === 'cancelled') return adCancels(el, more);
   const d = await run(db.rpc('admin_handovers', { filter: adminView.hf, q: adminView.hq, off: adminView.hoff }));
   if (!el.isConnected) return;
   const when = t =>
@@ -104,17 +114,10 @@ async function adHand(el, more = false) {
    <div class="acts"><button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(h.giver_id)}">Message giver</button><button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(h.taker_id)}">Message receiver</button><button type="button" class="btn sm soft" data-hist="item:${+h.item}" data-t="${esc(h.title)}">All requests</button>${h.item_status === 'reserved' ? `<button type="button" class="linkbtn" data-free="${+h.item}">Cancel handover</button>` : ''}</div></div>`;
     })
     .join('');
-  const F = [
-    ['way', 'On the way'],
-    ['late', 'Late'],
-    ['offer', 'Offers'],
-    ['given', 'Given'],
-    ['all', 'All'],
-  ];
   if (more) $('#pl').insertAdjacentHTML('beforeend', rows);
   else {
     el.innerHTML = `<form class="search" id="as">${icon('search')}<input id="aq" type="search" maxlength="60" placeholder="Item, name, email or city" value="${esc(adminView.hq)}" aria-label="Search handovers"><button class="btn sm">Search</button></form>
-   <div class="chips">${F.map(([v, n]) => `<button type="button" data-f="${v}" aria-pressed="${adminView.hf === v}">${n} <small>${+d.counts[v]}</small></button>`).join('')}</div><div id="pl">${rows || emptyState('Nothing here', adminView.hf === 'late' ? 'Every handover is on time.' : 'When a giver chooses someone, you see both people here.')}</div><div class="more" id="pm"></div>`;
+   ${handChips(d.counts)}<div id="pl">${rows || emptyState('Nothing here', adminView.hf === 'late' ? 'Every handover is on time.' : 'When a giver chooses someone, you see both people here.')}</div><div class="more" id="pm"></div>`;
     $$('[data-f]', el).forEach(
       b =>
         (b.onclick = () => {
@@ -136,6 +139,68 @@ async function adHand(el, more = false) {
   $$('[data-free]', el).forEach(b => (b.onclick = () => cancelHandover(+b.dataset.free, () => adHand(el))));
   wirePeople(el);
   wireHist(el);
+  wireActs(el, () => adHand(el));
+}
+const handChips = counts =>
+  `<div class="chips">${[
+    ['way', 'On the way'],
+    ['late', 'Late'],
+    ['offer', 'Offers'],
+    ['given', 'Given'],
+    ['all', 'All'],
+    ['cancelled', 'Cancelled'],
+  ]
+    .map(
+      ([v, n]) =>
+        `<button type="button" data-f="${v}" aria-pressed="${adminView.hf === v}">${n}${counts && v in counts ? ` <small>${+counts[v]}</small>` : ''}</button>`,
+    )
+    .join('')}</div>`;
+// cancelled handovers and the reason people picked
+async function adCancels(el, more) {
+  const d = await run(db.rpc('admin_cancels', { q: adminView.hq, off: adminView.hoff }));
+  if (!el.isConnected || adminView.hf !== 'cancelled') return;
+  const side = (role, name, email, town, alerts, id) =>
+    `<div class="hperson"><small>${role}</small><b>${esc(name)}</b><span class="cut">${esc(email)}</span><small>${town ? esc(town) + ', ' : ''}alerts ${alerts ? 'on' : 'off'}</small><button type="button" class="linkbtn" data-person="${esc(id)}">Details</button></div>`;
+  const rows = d.rows
+    .map(c => {
+      const src = photoUrl(c.photo),
+        when = new Date(c.at).toLocaleString([], {
+          day: 'numeric',
+          month: 'short',
+          hour: 'numeric',
+          minute: '2-digit',
+        }),
+        by = { giver: 'Giver', taker: 'Receiver', team: 'Freelo team' }[c.by_who];
+      return `<div class="row giverow hand"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${icon(c.category)}</span>`}<div class="grow">${c.city ? `<a class="title" href="#/item/${+c.item}">${esc(c.title)}</a>` : `<b class="title">${esc(c.title)} (deleted)</b>`}<div class="pills"><span class="pill no">${CWHY[c.why] || CWHY.none}</span>${c.courier ? '<span class="pill">By courier</span>' : ''}</div><div class="small">Cancelled by ${by}, ${when}</div></div></div>
+   ${c.note ? `<div class="msg">${esc(c.note)}</div>` : ''}
+   <div class="hpair">${side('Giver', c.giver, c.giver_email, c.giver_city, c.giver_alerts, c.giver_id)}<span class="harrow">${icon('next')}</span>${side('Receiver', c.taker, c.taker_email, c.taker_city, c.taker_alerts, c.taker_id)}</div>
+   <div class="acts"><button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(c.giver_id)}">Message giver</button><button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(c.taker_id)}">Message receiver</button></div></div>`;
+    })
+    .join('');
+  if (more) $('#pl').insertAdjacentHTML('beforeend', rows);
+  else {
+    const sums = Object.entries(d.why).sort((a, b) => b[1] - a[1]);
+    el.innerHTML = `<form class="search" id="as">${icon('search')}<input id="aq" type="search" maxlength="60" placeholder="Item, name, email or city" value="${esc(adminView.hq)}" aria-label="Search handovers"><button class="btn sm">Search</button></form>
+   ${handChips({ cancelled: d.total })}${sums.length ? `<ul class="hsteps">${sums.map(([k, n]) => `<li>${CWHY[k] || CWHY.none}: ${+n}</li>`).join('')}</ul>` : ''}<div id="pl">${rows || emptyState('Nothing here', 'When a handover is cancelled, you see the reason here.')}</div><div class="more" id="pm"></div>`;
+    $$('[data-f]', el).forEach(
+      b =>
+        (b.onclick = () => {
+          adminView.hf = b.dataset.f;
+          adHand(el);
+        }),
+    );
+    $('#as').onsubmit = e => {
+      e.preventDefault();
+      adminView.hq = $('#aq').value.trim();
+      adHand(el);
+    };
+  }
+  $('#pm').innerHTML = d.rows.length === 30 ? '<button type="button" class="btn line" id="pmb">Show more</button>' : '';
+  $('#pmb')?.addEventListener('click', () => {
+    adminView.hoff += 30;
+    adHand(el, true);
+  });
+  wirePeople(el);
   wireActs(el, () => adHand(el));
 }
 async function cancelHandover(item, after) {
