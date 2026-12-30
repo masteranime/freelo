@@ -206,3 +206,6 @@ alter table public.items add column if not exists given_at timestamptz; -- set o
 -- v23: private.mails + mail()/mail_kick()/mail_retry() (email when chosen, sent by the push function),
 -- admin_world(), and "@PK word" searches in admin_people/admin_posts
 -- v24: handover emails to both people, private.remind_given() after 24 hours, thank you emails in on_given(), admin_handovers()
+-- v28: requests.courier and requests.sent_at (item goes by courier, the receiver pays it), private.far_fits() and
+-- private.sendable(), on_item_match() also tells people in other cities, on_need_match() tells givers about a new need,
+-- public.my_matches() both ways without names, public.mark_sent()

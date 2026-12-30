@@ -3328,7 +3328,8 @@ html[lang='ur'] .l-ur {
   color: var(--green);
   background: var(--surface);
 }
-.pick #gotb {
+.pick #gotb,
+.pick #sentb {
   color: #fff;
   background: var(--green);
 }
@@ -3811,4 +3812,76 @@ html[lang='ur'] .l-ur {
 }
 #sf {
   margin: 4px 0 12px;
+}
+
+/* matches and delivery */
+.matches {
+  margin: 0 0 16px;
+}
+.matches .needline {
+  margin: 0 0 10px;
+}
+.needline .mthumb {
+  width: 46px;
+  height: 46px;
+  border-radius: var(--r-s);
+  object-fit: cover;
+  flex: none;
+}
+#rf label.f {
+  margin-top: 6px;
+}
+.far span,
+.farnote span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.far,
+.needline small.far {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  margin-top: 6px;
+  color: var(--green);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+.far svg.i {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  margin-top: 1px;
+  color: var(--green);
+}
+.farnote {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.farnote svg.i {
+  flex: none;
+}
+.seg.how button {
+  flex: 1 1 44%;
+}
+#rf .seg.how {
+  margin: 0 0 14px;
+}
+.csteps {
+  margin: 12px 0;
+  padding-left: 22px;
+  line-height: 1.5;
+}
+.csteps li {
+  margin-bottom: 10px;
+}
+#fits {
+  margin-top: 22px;
+  text-align: left;
+}
+[dir='rtl'] #fits {
+  text-align: right;
+}
+[dir='rtl'] .csteps {
+  padding: 0 22px 0 0;
 }

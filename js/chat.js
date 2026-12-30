@@ -57,7 +57,7 @@ async function chat(id) {
   const r = (
     await db
       .from('requests')
-      .select('id,status,accepted_at,pickup_at,got_at, items(id,title,photos,status,area,city)')
+      .select('id,status,accepted_at,pickup_at,got_at,courier,sent_at, items(id,title,photos,status,area,city)')
       .eq('id', id)
       .maybeSingle()
   ).data;
@@ -77,19 +77,21 @@ async function chat(id) {
     giver = !!other.giver,
     otherId = other.id;
   const given = r.items.status === 'given',
-    thanked = (thanks.data || []).length > 0;
+    thanked = (thanks.data || []).length > 0,
+    sent = r.courier && !!r.sent_at;
   const noteOff = store.get('freelo-chatnote');
   view(`<div class="chat"><header><a href="#/chats" class="icon-btn" aria-label="Back to chats">${icon('back')}</a>
    <span class="avatar">${avatarHtml(other.name, other.avatar)}</span>
    <div class="who"><b>${esc(other.name)}</b><a href="#/item/${+r.items.id}">${giver ? 'Giving' : 'Receiving'}: ${esc(r.items.title)}</a></div>
    <button type="button" class="icon-btn" id="menu" aria-label="Chat options">${icon('more')}</button></header>
-  ${given ? '' : noteOff ? '' : `<div class="cnote" id="cnote">${icon('shield')}Meet in public, in daylight. Never send money.<button type="button" id="cnx" aria-label="Hide tip">${icon('x')}</button></div>`}
-  ${given ? '' : `<div class="cnote pick">${icon('clock')}<span class="grow">${r.pickup_at ? `Pickup: ${esc(pickupText(r.pickup_at))}` : 'No pickup time yet'}</span><button type="button" class="btn sm line" id="pkb">${r.pickup_at ? 'Change' : 'Set time'}</button>${giver ? '<button type="button" class="btn sm" id="givb">Mark as given</button>' : '<button type="button" class="btn sm" id="gotb">I got it</button>'}</div>`}
+  ${given ? '' : noteOff ? '' : `<div class="cnote" id="cnote">${icon('shield')}${r.courier ? 'Pay only the courier. Never send money to anyone here.' : 'Meet in public, in daylight. Never send money.'}<button type="button" id="cnx" aria-label="Hide tip">${icon('x')}</button></div>`}
+  ${given || !r.courier ? '' : `<div class="cnote pick">${icon('box')}<span class="grow">${sent ? `Sent by courier ${ago(r.sent_at)}` : giver ? 'Send it by courier. They pay the courier.' : 'It comes by courier. You pay the courier.'}</span><button type="button" class="btn sm line" id="chow">How it works</button>${giver ? (sent ? '' : '<button type="button" class="btn sm" id="sentb">I sent it</button>') : '<button type="button" class="btn sm" id="gotb">I got it</button>'}</div>`}
+  ${given || r.courier ? '' : `<div class="cnote pick">${icon('clock')}<span class="grow">${r.pickup_at ? `Pickup: ${esc(pickupText(r.pickup_at))}` : 'No pickup time yet'}</span><button type="button" class="btn sm line" id="pkb">${r.pickup_at ? 'Change' : 'Set time'}</button>${giver ? '<button type="button" class="btn sm" id="givb">Mark as given</button>' : '<button type="button" class="btn sm" id="gotb">I got it</button>'}</div>`}
   ${given && !giver && !r.got_at && !thanked ? `<div class="thanksbar">${icon('check')}<span>Did you get the item? Please confirm.</span><button class="btn sm" id="gotb" type="button">I got it</button></div>` : ''}
   ${given && !giver && !thanked && r.got_at ? `<div class="thanksbar" id="tb">${icon('heart')}<span>Got the item? Say thank you to ${esc(other.name)}.</span><button class="btn sm honey" id="ty" type="button">Say thanks</button></div>` : ''}
   ${given && (giver || thanked) ? `<div class="cnote">${icon('check')}This item was handed over. Thank you for sharing.</div>` : ''}
   <div class="msgs" id="msgs" aria-live="polite"></div>
-  <div class="quick" id="quick">${(giver ? [hello(), `Can you come to ${r.items.area}?`, 'What time suits you?', 'I am here now'] : [hello(), 'When can I pick it up?', 'Where should we meet?', thanksWord() + ', I am on my way']).map(t => `<button type="button">${esc(t)}</button>`).join('')}</div>
+  <div class="quick" id="quick">${(r.courier ? (giver ? [hello(), 'Which courier is easy for you?', 'Which courier office is near you?', 'I can send it tomorrow'] : [hello(), 'I will pay the courier', 'Can you send it to the courier office near me?', 'When can you send it?']) : giver ? [hello(), `Can you come to ${r.items.area}?`, 'What time suits you?', 'I am here now'] : [hello(), 'When can I pick it up?', 'Where should we meet?', thanksWord() + ', I am on my way']).map(t => `<button type="button">${esc(t)}</button>`).join('')}</div>
   <form class="composer" id="cf"><button type="button" class="icon-btn" id="pic" aria-label="Send a photo">${icon('camera')}</button><button type="button" class="icon-btn" id="loc" aria-label="Share a meeting point">${icon('pin')}</button>
    <input id="m" maxlength="500" placeholder="Write a message" aria-label="Message" autocomplete="off"><button class="icon-btn send" aria-label="Send">${icon('send')}</button>
    <input type="file" id="cfile" accept="image/*" class="sr"></form></div>`);
@@ -143,7 +145,7 @@ async function chat(id) {
   };
   const rows = await run(db.from('messages').select('*').eq('request_id', id).order('id'));
   if (!rows.length)
-    box.innerHTML = `<p class="sub empty-chat" style="text-align:center;margin:auto;max-width:30ch">${giver ? 'You chose ' + esc(other.name) + '. Say salam and suggest a public pickup place.' : esc(other.name) + ' chose you. Say salam and agree on a public place and time.'}</p>`;
+    box.innerHTML = `<p class="sub empty-chat" style="text-align:center;margin:auto;max-width:30ch">${r.courier ? 'Say salam and agree on the courier. Tap "How it works" to see the steps.' : giver ? 'You chose ' + esc(other.name) + '. Say salam and suggest a public pickup place.' : esc(other.name) + ' chose you. Say salam and agree on a public place and time.'}</p>`;
   rows.forEach(add);
   loaded = true;
   db.rpc('mark_seen', { r: id }).then(badges);
@@ -155,7 +157,11 @@ async function chat(id) {
       p => {
         add(p.new);
         db.rpc('mark_seen', { r: id });
-        if (PICKUP_RE.test(p.new.body || '') && p.new.sender !== user.id) chat(id);
+        if (
+          (PICKUP_RE.test(p.new.body || '') || (r.courier && /^Sent by courier/.test(p.new.body || ''))) &&
+          p.new.sender !== user.id
+        )
+          chat(id);
       },
     )
     .subscribe();
@@ -182,11 +188,17 @@ async function chat(id) {
         $('#m').focus();
       }),
   );
+  $('#chow')?.addEventListener('click', () => courierHelp(giver));
+  $('#sentb')?.addEventListener('click', () => sentSheet(id, () => chat(id)));
   $('#pkb')?.addEventListener('click', () => pickupSheet(id, r.pickup_at, () => chat(id)));
   $('#gotb')?.addEventListener('click', async () => {
     if (await confirmGot(id)) chat(id);
   });
-  const late = r.pickup_at ? Date.now() - new Date(r.pickup_at) > 18e5 : Date.now() - new Date(r.accepted_at) > 864e5;
+  const late = r.courier
+    ? false
+    : r.pickup_at
+      ? Date.now() - new Date(r.pickup_at) > 18e5
+      : Date.now() - new Date(r.accepted_at) > 864e5;
   $('#cnx')?.addEventListener('click', () => {
     store.set('freelo-chatnote', '1');
     $('#cnote').remove();

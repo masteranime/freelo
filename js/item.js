@@ -2,7 +2,7 @@
 'use strict';
 const REQ_TEXT = {
   pending: ['wait', 'Your request was sent. The giver will choose someone soon.'],
-  accepted: ['', 'The giver chose you. Open the chat and agree on a public pickup place.'],
+  accepted: ['', 'The giver chose you. Open the chat and agree on the details.'],
   declined: ['no', 'The giver chose someone else this time. New items come every day.'],
   closed: ['no', 'This item was given to someone else.'],
   offered: ['', 'A neighbour wants to give you this for your need. Your name is hidden until you say yes.'],
@@ -41,7 +41,7 @@ async function item(id) {
     );
   const [reqRes, cardRes] = await Promise.all([
     user
-      ? db.from('requests').select('id,status').eq('item_id', id).eq('user_id', user.id).maybeSingle()
+      ? db.from('requests').select('id,status,courier').eq('item_id', id).eq('user_id', user.id).maybeSingle()
       : { data: null },
     db.rpc('giver_card', { i: id }),
   ]);
@@ -67,13 +67,14 @@ async function item(id) {
     if (myReq.status === 'accepted')
       action = `<a class="btn" href="#/chat/${+myReq.id}">${icon('chat')}Open chat with the giver</a>`;
     if (myReq.status === 'offered')
-      action = `<button class="btn" type="button" data-yes="${+myReq.id}">${icon('check')}Yes, I want it</button><button class="btn line" type="button" data-no="${+myReq.id}">No, thank you</button>`;
+      action = `<button class="btn" type="button" data-yes="${+myReq.id}"${myReq.courier ? ' data-courier' : ''}>${icon('check')}Yes, I want it</button><button class="btn line" type="button" data-no="${+myReq.id}">No, thank you</button>`;
     if (myReq.status === 'pending')
       action = `<button class="btn line" id="cancel" type="button">Cancel my request</button>`;
   } else if (i.status === 'available' && !i.hidden)
     action = `<button class="btn" id="ask" type="button">${icon('heart')}Ask for this item</button>`;
   else
     status = `<div class="status ${i.status === 'given' ? 'no' : 'wait'}">${i.status === 'given' ? 'This item is already given to someone.' : 'This item is reserved for someone. If the plan changes, it will be free to ask for again.'}</div>`;
+  const far = !mine && !myReq && !i.hidden && i.status === 'available' && sendable(i.category) && isFar(i);
   const shareBtn = `<button class="icon-btn" id="share" type="button" aria-label="Share this item">${icon('share')}</button>`;
   view(
     `<div class="item">
@@ -91,6 +92,7 @@ async function item(id) {
    ${i.description ? `<p class="desc">${esc(i.description)}</p>` : `<p class="desc sub">${mine ? 'You did not add a description. Tap Edit to tell people what is good and what is not.' : 'The giver did not add a description. If you are chosen, ask in the chat before you travel.'}</p>`}
    ${giver && !mine ? `<div class="trust"><span class="badge">${icon(giver.google ? 'verified' : 'user')}</span><div><div class="t1">About the giver</div><div class="t2">${trustHtml(giver, 'giver')}</div></div></div>` : ''}
    ${status}
+   ${far ? `<div class="status farnote">${icon('box')}<span>This is in ${esc(i.city)}, far from you. You can ask for it by courier and pay only the courier.</span></div>` : ''}
    <div class="actionbar">${action}${shareBtn}</div>
    <details class="safety"><summary>${icon('shield')}${faith() ? 'This is charity. Stay safe.' : 'Given freely. Stay safe.'}</summary><ul>
     <li>Items are given as they are, with no guarantee. Check the item before you take it.</li>
@@ -139,17 +141,43 @@ async function item(id) {
   $('#ask')?.addEventListener('click', () => {
     if (!needLogin('Sign in to ask for this item')) return;
     sheet(`<h2>Ask for ${esc(i.title)}</h2><p class="sub">Your name is not shown. The giver sees this note, when you joined and how many items you gave and received before. They see your first name only if they choose you.</p>
-   <form id="rf"><textarea id="note" rows="3" maxlength="300" placeholder="Optional: when you can pick it up, for example 'I can come to ${esc(i.area)} after 5 pm'"></textarea>
-   <label class="check"><input type="checkbox" required> I will check the item myself and meet in a public place.</label>
+   <form id="rf">${
+     sendable(i.category)
+       ? `<label class="f">How will you get it?</label><div class="seg how" id="how"><button type="button" data-h="meet" aria-pressed="${!far}">I will pick it up</button><button type="button" data-h="courier" aria-pressed="false">By courier, I pay the courier</button></div>`
+       : ''
+   }<textarea id="note" rows="3" maxlength="300" placeholder="Optional: when you can pick it up, for example 'I can come to ${esc(i.area)} after 5 pm'"></textarea>
+   <label class="check"><input type="checkbox" required> <span id="agree">I will check the item myself and meet in a public place.</span></label>
    <p class="status" id="cost">Asking uses 1 point. It comes back if you are not chosen.</p>
    <div class="actions"><button class="btn wide">Send request</button></div></form>`);
     askCost();
+    let how = far ? '' : 'meet';
+    $$('#how button').forEach(
+      b =>
+        (b.onclick = () => {
+          how = b.dataset.h;
+          $$('#how button').forEach(x => x.setAttribute('aria-pressed', x === b));
+          $('#rf input[type=checkbox]').checked = false;
+          $('#agree').textContent =
+            how === 'courier'
+              ? 'I will pay the courier when it arrives, and never send money to the giver.'
+              : 'I will check the item myself and meet in a public place.';
+          $('#note').placeholder =
+            how === 'courier'
+              ? 'Optional: write your city, but not your home address'
+              : `Optional: when you can pick it up, for example 'I can come to ${i.area} after 5 pm'`;
+        }),
+    );
     $('#rf').onsubmit = async e => {
       e.preventDefault();
-      const b = $('button', e.target);
+      if (!how) return toast('Please choose how you will get it');
+      const b = $('.actions button', e.target);
       b.disabled = true;
       try {
-        await run(db.from('requests').insert({ item_id: i.id, note: $('#note').value.trim() || null }));
+        await run(
+          db
+            .from('requests')
+            .insert({ item_id: i.id, note: $('#note').value.trim() || null, courier: how === 'courier' }),
+        );
         dlg.close();
         toast('Request sent. If you are chosen, we email you too. Please check Spam.');
         celebrate();

@@ -245,6 +245,13 @@ async function nudges() {
         `<a class="needline nudge" href="#/item/${+m.id}">${icon('heart')}<span class="grow"><b>Someone posted what you may need</b><small class="title">${esc(m.title)}</small><small class="ameta">${esc(m.area)}, ${esc(m.city)}</small></span>${icon('next')}</a>`,
     ),
   ];
+  if (!rows.length) {
+    // nothing urgent: is there a match in another city, or someone who needs what I posted?
+    const m = await myMatches();
+    if (!el.isConnected) return true;
+    if (m.for_me[0]) rows.push(matchLine(m.for_me[0], true));
+    else if (m.for_them[0]) rows.push(matchLine(m.for_them[0], false));
+  }
   el.innerHTML = rows[0] || '';
   return !!rows[0];
 }

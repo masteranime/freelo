@@ -30,10 +30,13 @@ async function mine() {
   );
   myPoints().then(p => p && $('#ptn') && ($('#ptn').textContent = plural(+p.balance, 'point', 'points')));
   const el = $('#ml');
+  const fits = tab === 'getting' ? null : await myMatches();
+  if (!el.isConnected) return;
   if (tab === 'giving') {
     const items = (await run(db.rpc('my_items'))) || [];
     el.innerHTML =
-      items
+      matchBox(fits.for_them.slice(0, 5), false) +
+      (items
         .map(i => {
           const expired = new Date(i.expires_at) < new Date() && i.status === 'available';
           const rq = (i.requests || []).sort(
@@ -67,18 +70,18 @@ async function mine() {
              chosen ? r.name || 'Neighbour' : r.status === 'offered' ? 'A neighbour who needs this' : 'Neighbour ' + no,
            );
          return `<div class="ask"><span class="avatar" style="width:36px;height:36px;cursor:default">${chosen ? avatarHtml(r.name, r.avatar) : icon('user')}</span><div class="grow"><div class="who">${name} <span class="small">${r.status === 'offered' ? 'offered' : 'asked'} ${ago(r.created_at)}</span></div>
-      ${r.card ? `<div class="trustline">${icon(r.card.google ? 'verified' : 'user')}<span>${trustHtml(r.card, 'asker')}</span></div>` : ''}${r.note ? `<div class="msg">${esc(r.note)}</div>` : ''}
-      <div class="acts">${r.status === 'accepted' ? `<a class="btn sm" href="#/chat/${+r.id}">${icon('chat')}Open chat</a><button type="button" class="linkbtn" data-cancel="${+r.id}">Cancel handover</button>` : r.status === 'offered' ? `<button type="button" class="linkbtn" data-cancel="${+r.id}">Take back my offer</button>` : i.status === 'available' ? `<button type="button" class="btn sm" data-acc="${+r.id}" data-name="${name}">Give to ${name}</button><button type="button" class="linkbtn" data-dec="${+r.id}">Not this time</button>` : ''}</div></div></div>`;
+      ${r.card ? `<div class="trustline">${icon(r.card.google ? 'verified' : 'user')}<span>${trustHtml(r.card, 'asker')}</span></div>` : ''}${r.courier ? `<div class="far">${icon('box')}<span>${r.to ? `By courier to ${esc(r.to)}. They pay the courier.` : 'By courier. They pay the courier.'}</span></div>` : ''}${r.note ? `<div class="msg">${esc(r.note)}</div>` : ''}
+      <div class="acts">${r.status === 'accepted' ? `<a class="btn sm" href="#/chat/${+r.id}">${icon('chat')}Open chat</a><button type="button" class="linkbtn" data-cancel="${+r.id}">Cancel handover</button>` : r.status === 'offered' ? `<button type="button" class="linkbtn" data-cancel="${+r.id}">Take back my offer</button>` : i.status === 'available' ? `<button type="button" class="btn sm" data-acc="${+r.id}" data-name="${name}"${r.courier ? ' data-courier' : ''}>Give to ${name}</button><button type="button" class="linkbtn" data-dec="${+r.id}">Not this time</button>` : ''}</div></div></div>`;
        })
        .join('')}
     </div>`;
         })
         .join('') ||
-      emptyState(
-        'You haven\u2019t given anything yet',
-        'That old bicycle could make someone\u2019s day.',
-        '<a class="btn" href="#/give">Give an item</a>',
-      );
+        emptyState(
+          'You haven\u2019t given anything yet',
+          'That old bicycle could make someone\u2019s day.',
+          '<a class="btn" href="#/give">Give an item</a>',
+        ));
     const byId = Object.fromEntries(items.map(i => [i.id, i]));
     $$('[data-menu]', el).forEach(
       b =>
@@ -138,6 +141,7 @@ async function mine() {
       (list.length
         ? `<p style="margin:0 0 12px"><a class="btn sm" href="#/ask">${icon('plus')}Ask for something</a></p>`
         : '') +
+        matchBox(fits.for_me.slice(0, 5), true) +
         list
           .map(n => {
             const expired = n.status === 'open' && new Date(n.expires_at) < new Date();
@@ -157,8 +161,8 @@ async function mine() {
     ${(n.offers || [])
       .map(o => {
         const src = photoUrl(o.photo);
-        return `<div class="offer"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${icon(o.category)}</span>`}<div class="grow"><div class="small">Someone can give you</div><a class="title" href="#/item/${+o.item_id}">${esc(o.title)}</a><div class="small">${esc(o.condition)}, ${esc(o.area)}</div></div></div>${o.description ? `<p class="snip">${esc(o.description)}</p>` : ''}
-     <div class="trustline">${icon(o.card?.google ? 'verified' : 'user')}<span>${trustHtml(o.card, 'giver')}</span></div><div class="acts"><button type="button" class="btn sm" data-yes="${+o.id}">Yes, I want it</button><button type="button" class="btn sm line" data-no="${+o.id}">No, thank you</button></div></div>`;
+        return `<div class="offer"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${icon(o.category)}</span>`}<div class="grow"><div class="small">Someone can give you</div><a class="title" href="#/item/${+o.item_id}">${esc(o.title)}</a><div class="small">${esc(o.condition)}, ${esc(o.area)}${o.courier ? ', ' + esc(o.city) : ''}</div></div></div>${o.courier ? `<div class="far">${icon('box')}<span>It comes by courier. You pay only the courier, when it arrives.</span></div>` : ''}${o.description ? `<p class="snip">${esc(o.description)}</p>` : ''}
+     <div class="trustline">${icon(o.card?.google ? 'verified' : 'user')}<span>${trustHtml(o.card, 'giver')}</span></div><div class="acts"><button type="button" class="btn sm" data-yes="${+o.id}"${o.courier ? ' data-courier' : ''}>Yes, I want it</button><button type="button" class="btn sm line" data-no="${+o.id}">No, thank you</button></div></div>`;
       })
       .join('')}
     <div class="acts">${n.chat ? `<a class="btn sm" href="#/chat/${+n.chat}">${icon('chat')}Open chat</a>` : ''}${expired ? `<button type="button" class="btn sm" data-nrenew="${+n.id}">Show again</button>` : ''}${n.status === 'open' && !n.hidden ? `<a class="btn sm line" href="#/ask/${+n.id}">Edit</a><button type="button" class="linkbtn" data-nclose="${+n.id}">I don't need it now</button>` : ''}${n.status !== 'matched' ? `<button type="button" class="linkbtn" data-ndel="${+n.id}">Delete</button>` : ''}</div></div></div>`;
@@ -222,14 +226,20 @@ async function mine() {
         if (
           !(await confirmBox(
             `Give this to ${b.dataset.name}?`,
-            'They will be told, and a chat will open. Meet in a public place in daylight, and keep your home address private.',
+            'courier' in b.dataset
+              ? 'They live far from you. You give the item to a courier, and they pay the courier. You pay nothing. A chat will open.'
+              : 'They will be told, and a chat will open. Meet in a public place in daylight, and keep your home address private.',
             'Yes, give it',
           ))
         )
           return;
         try {
           await run(db.rpc('accept_request', { r: +b.dataset.acc }));
-          toast('Done. Now agree on a pickup in the chat.');
+          toast(
+            'courier' in b.dataset
+              ? 'Done. Now agree on the courier in the chat.'
+              : 'Done. Now agree on a pickup in the chat.',
+          );
           celebrate();
           location.hash = '#/chat/' + b.dataset.acc;
         } catch {

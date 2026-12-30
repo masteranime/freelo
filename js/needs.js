@@ -112,6 +112,7 @@ async function need(id) {
   ${n.details ? `<h2 class="t-sec" style="margin:16px 0 0">Details</h2><p class="desc">${esc(n.details)}</p>` : ''}
   ${card && !mine ? `<div class="trust"><span class="badge">${icon(card.google ? 'verified' : 'user')}</span><div><div class="t1">About this person</div><div class="t2">${trustHtml(card, 'asker')}</div></div></div>` : ''}
   ${mine ? `<div class="status">This is your need. ${open ? 'We will tell you when someone has it.' : ST[n.status] || 'It is hidden because 30 days passed.'}</div>` : open ? '' : `<div class="status no">${ST[n.status] || 'This need has expired.'}</div>`}
+  ${!mine && open && sendable(n.category) && isFar(n) ? `<div class="status farnote">${icon('box')}<span>This person is in ${esc(n.city)}. You can still help: give the item to a courier, and they pay the courier.</span></div>` : ''}
   <div class="actionbar">${action}<button class="icon-btn" id="share" type="button" aria-label="Share this need">${icon('share')}</button></div>
   <details class="safety"><summary>${icon('shield')}Give safely</summary><ul><li>Give only things that are safe to use, and be honest about any problem.</li><li>Meet in a public place in daylight.</li><li>The item is free. If you both choose delivery, the receiver pays only the courier, when the item arrives. Never send money in advance, and report anyone who asks.</li></ul></details>
   ${mine ? '' : '<button class="linkbtn" id="rep" type="button">Report this need</button>'}
@@ -273,7 +274,11 @@ async function ask(id) {
         }
         const r = await run(db.from('needs').insert(row).select('id').single());
         view(`<div class="success"><svg class="flybox" viewBox="0 0 240 200" aria-hidden="true">${ART().replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg><h1>Your neighbours can see it now</h1><p class="sub">When someone has ${esc(title)}, we will tell you. You look at it first and say yes or no. Your name stays hidden until you say yes.</p>
-     <div class="actions" style="justify-content:center"><a class="btn" href="#/need/${+r.id}">View my need</a><a class="btn line" href="#/needs">See all needs</a></div></div>`);
+     <div class="actions" style="justify-content:center"><a class="btn" href="#/need/${+r.id}">View my need</a><a class="btn line" href="#/needs">See all needs</a></div><div id="fits"></div></div>`);
+        myMatches().then(m => {
+          const el = $('#fits');
+          if (el) el.innerHTML = matchBox(m.for_me.filter(x => +x.need === +r.id).slice(0, 3), true);
+        });
         celebrate();
         askAlerts();
       } catch {

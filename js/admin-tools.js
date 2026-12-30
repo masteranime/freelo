@@ -84,11 +84,15 @@ async function adHand(el, more = false) {
         h.step === 'offer' ? `Offered ${when(h.asked_at)}` : `Chosen ${when(h.accepted_at)}`,
         h.step === 'offer' ? '' : h.taker_seen_at ? 'Receiver opened the chat' : 'Receiver has not opened the chat yet',
         +h.messages ? plural(+h.messages, 'chat message', 'chat messages') : 'No chat messages yet',
-        h.pickup_at
-          ? `Pickup ${when(h.pickup_at)}`
-          : h.step === 'given' || h.step === 'offer'
-            ? ''
-            : 'No pickup time set',
+        h.courier
+          ? h.sent_at
+            ? `Sent by courier ${when(h.sent_at)}`
+            : 'By courier, not sent yet'
+          : h.pickup_at
+            ? `Pickup ${when(h.pickup_at)}`
+            : h.step === 'given' || h.step === 'offer'
+              ? ''
+              : 'No pickup time set',
         h.given_at ? `Given ${when(h.given_at)}` : '',
         h.got_at ? 'Receiver confirmed' : h.step === 'given' ? 'Receiver has not confirmed yet' : '',
         +h.waiting ? `${plural(+h.waiting, 'more person', 'more people')} waiting` : '',

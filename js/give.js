@@ -296,17 +296,20 @@ function wireOffers(el, after) {
   $$('[data-yes]', el).forEach(
     b =>
       (b.onclick = async () => {
+        const courier = 'courier' in b.dataset;
         if (
           !(await confirmBox(
             'Say yes to this item?',
-            'A chat opens, and you will see each other\u2019s first name. Other offers for this need are let go.',
+            courier
+              ? 'It comes from another city by courier. You pay only the courier, when it arrives. A chat opens to agree on it.'
+              : 'A chat opens, and you will see each other\u2019s first name. Other offers for this need are let go.',
             'Yes, I want it',
           ))
         )
           return;
         try {
           await run(db.rpc('answer_offer', { r: +b.dataset.yes, yes: true }));
-          toast('Now agree on a public pickup place in the chat.');
+          toast(courier ? 'Now agree on the courier in the chat.' : 'Now agree on a public pickup place in the chat.');
           celebrate();
           badges();
           location.hash = '#/chat/' + b.dataset.yes;
