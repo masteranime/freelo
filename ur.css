@@ -299,3 +299,10 @@ html[lang='ur'] .hometop h1 {
   font-size: 1.6rem;
   line-height: 1.9;
 }
+html[lang='ur'] .askcard b {
+  min-height: 4em;
+  line-height: 2;
+}
+html[lang='ur'] :is(.askhead h2, .askhead p, .askcard .have) {
+  line-height: 1.9;
+}
