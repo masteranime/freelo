@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.botnexa.giveaway",
+      "sha256_cert_fingerprints": [
+        "6F:4F:FA:15:16:79:93:61:46:C8:7E:38:53:B3:01:97:6E:37:BA:8D:75:85:CC:DD:30:40:8A:7F:F2:05:5C:46"
+      ]
+    }
+  }
+]
