@@ -151,6 +151,7 @@ async function badges() {
   $('#me').classList.toggle('alert', reps > 0);
   if (reps) $('#me').setAttribute('aria-label', `Your profile, ${plural(reps, 'open report', 'open reports')}`);
   if (+badgeData.notices) teamNotices();
+  if (user) bigNews(chats + mine);
   document.title = (chats + mine ? `(${chats + mine}) ` : '') + homeTitle();
 }
 function listen() {
@@ -159,7 +160,10 @@ function listen() {
     .channel('me-' + user.id)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'requests' }, p => {
       if (p.new.user_id !== user.id) {
-        if (p.new.status === 'pending') toast('Someone asked for one of your items');
+        if (p.new.status === 'pending') {
+          toast('Someone asked for one of your items');
+          chime();
+        }
         badges();
         if (route().name === 'mine') mine();
       } else if (p.new.status === 'offered') {
@@ -253,6 +257,91 @@ async function pushOff() {
     }
     toast('Alerts are off');
   } catch {}
+}
+
+// Big news: a window the person can not miss, once for each piece of news on this phone
+const NEWS = {
+  chosen: [
+    'You were chosen',
+    'The giver picked you for this item. Open the chat and agree on a public place and time.',
+    'Open the chat',
+  ],
+  yes: [
+    'They said yes to your item',
+    'It is reserved for them now. Open the chat and agree on a public place and time.',
+    'Open the chat',
+  ],
+  offer: [
+    'Someone has what you need',
+    'Look at the item and say yes or no. Your name is hidden until you say yes.',
+    'See the offer',
+  ],
+};
+async function bigNews(count) {
+  if (dlg.open || $('.onb') || route().name === 'chat' || bigNews.count === count) return;
+  bigNews.count = count;
+  const { data } = await db.rpc('my_news');
+  const told = (store.get('freelo-told') || '').split(',');
+  const n = (data?.news || []).find(x => NEWS[x.kind] && !told.includes(x.kind[0] + x.id));
+  if (!n || dlg.open || route().name === 'chat') return;
+  store.set('freelo-told', [...told.slice(-40), n.kind[0] + n.id].join(','));
+  const [title, text, go] = NEWS[n.kind];
+  modal(`<div class="news"><div class="newspic">${PEOPLE()}</div><h2>${title}</h2><b class="title" data-raw>${esc(n.title)}</b><p class="sub">${text}</p></div>
+   <div class="actions"><a class="btn wide" data-act="close" href="${n.kind === 'offer' ? '#/offers' : '#/chat/' + +n.id}">${go}</a><button class="linkbtn" data-act="close" type="button">Later</button></div>`);
+  chime();
+  bigNews.count = null;
+}
+// two soft notes and a short buzz while the app is open. Phones only allow it after the first tap.
+function chime() {
+  try {
+    navigator.vibrate?.([200, 100, 200]);
+    const c = (chime.ctx ||= new (window.AudioContext || window.webkitAudioContext)());
+    if (c.state !== 'running') return;
+    [659, 880].forEach((hz, k) => {
+      const o = c.createOscillator(),
+        g = c.createGain(),
+        t = c.currentTime + k * 0.18;
+      o.frequency.value = hz;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.25, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.connect(g).connect(c.destination);
+      o.start(t);
+      o.stop(t + 0.55);
+    });
+  } catch {}
+}
+addEventListener(
+  'pointerup',
+  () => {
+    if (!user) return;
+    try {
+      (chime.ctx ||= new (window.AudioContext || window.webkitAudioContext)()).resume();
+    } catch {}
+  },
+  { passive: true },
+);
+// one line on the home page for people who wait for something but have alerts off
+async function alertLine() {
+  if (
+    !user ||
+    !pushOk() ||
+    Notification.permission === 'denied' ||
+    Date.now() < +(store.get('freelo-alert-later') || 0)
+  )
+    return;
+  if ((await pushState()) === 'on') return;
+  const { data } = await db.rpc('my_news');
+  const el = $('#alertask');
+  if (!el || !data?.active) return;
+  el.innerHTML = `<div class="needline nudge alertline">${icon('bell')}<span class="grow"><b>Turn on alerts</b><small>Know at once when you are chosen</small></span><button type="button" class="btn sm" id="al-on">Turn on</button><button type="button" class="icon-btn" id="al-x" aria-label="Hide">${icon('x')}</button></div>`;
+  $('#al-on').onclick = async () => {
+    if (await pushOn()) el.innerHTML = '';
+  };
+  $('#al-x').onclick = () => {
+    store.set('freelo-alert-later', String(Date.now() + 7 * 864e5));
+    el.innerHTML = '';
+  };
 }
 
 // Install

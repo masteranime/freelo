@@ -201,3 +201,5 @@ create policy photo_del on storage.objects for delete to authenticated
 alter table public.items add column if not exists given_at timestamptz; -- set only by trigger zz_given_at
 -- i_read now allows status in ('available','reserved') with the same safety checks
 -- public.kindness(land): counts and cards of awarded items, never names, areas or person ids
+-- v22: giver also gets "Your item is reserved"; public.my_news() feeds the "You were chosen" window;
+-- a given item can not be rewritten by its owner (private.stamp_given)

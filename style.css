@@ -3484,59 +3484,43 @@ html[lang='ur'] .l-ur {
 .card.still:hover h3 {
   text-decoration: none;
 }
-.kbox {
-  margin: 16px 0 0;
-  padding: 16px;
-  border-radius: var(--r-l);
-  background: var(--sand);
-  color: var(--ink);
-}
-.knums {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-.knums b {
-  display: block;
-  font-size: 2.1rem;
-  line-height: 1.1;
-  color: var(--green);
-  font-variant-numeric: tabular-nums;
-}
-.knums span {
-  display: block;
-  font-size: 0.92rem;
-  line-height: 1.3;
-}
-.ktime {
+.kline {
   display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid #eadfc4;
-  font-size: 0.88rem;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 4px 2px;
   color: var(--soft);
+  font-size: 0.9rem;
+  line-height: 1.3;
+  text-decoration: none;
 }
-.kclock {
-  display: flex;
-  gap: 10px;
-  white-space: nowrap;
+.kline .grow {
+  flex: 1;
+  min-width: 0;
 }
-.kclock [hidden] {
+.kline svg.i {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  color: var(--green);
+}
+.fsum {
+  margin: 8px 0 0;
+  font-weight: 600;
+  color: var(--green);
+}
+.fsum:empty {
   display: none;
 }
-.kclock b {
-  color: var(--ink);
-  font-size: 1.05rem;
-  font-variant-numeric: tabular-nums;
+.alertline {
+  align-items: center;
 }
-.kclock i {
-  font-style: normal;
-  font-size: 0.8rem;
+.alertline .icon-btn {
+  box-shadow: none;
+  background: none;
+  flex: none;
 }
+
 .foundtop {
   margin: 14px 0 0;
 }
@@ -3550,4 +3534,22 @@ html[lang='ur'] .l-ur {
   .segs {
     max-width: 420px;
   }
+}
+.news {
+  text-align: center;
+}
+.news .newspic {
+  width: 150px;
+  margin: 0 auto 6px;
+}
+.news .newspic svg {
+  width: 100%;
+  height: auto;
+}
+.news .title {
+  color: var(--green);
+}
+.news + .actions {
+  flex-direction: column;
+  align-items: center;
 }

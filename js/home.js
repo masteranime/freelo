@@ -136,9 +136,10 @@ function browse() {
  <div class="cats" role="group" aria-label="Category">${['', ...CATS].map(c => `<button type="button" class="cat" data-cat="${esc(c)}" aria-pressed="${filters.cat === c}"><span class="ci">${icon(c || 'all')}</span>${c || 'Everything'}</button>`).join('')}</div>
  <div id="instslot"></div>
  <section class="strip" aria-label="Give an item"><div class="mini">${PEOPLE()}</div><div class="txt"><strong>Have something you don't use?</strong><p class="sub" id="gline">${city ? `Give it to a neighbour in ${esc(city)}. It takes a minute.` : 'Give it to someone who needs it. It takes a minute.'}</p><a class="btn sm" href="#/give">${icon('plus')}Give an item</a></div></section>
+ <div id="kind"></div>
+ <div id="alertask"></div>
  <div id="nudge"></div>
  <div id="ptcard"></div>
- <section id="kind" hidden></section>
  <section id="asks" class="asks" hidden></section>
  ${homeTabs('free')}
  <div class="listhead"><h2>Free in ${esc(city || landThe())}</h2><div class="ctl">
@@ -161,6 +162,7 @@ function browse() {
   nudges();
   pointsCard();
   kindness();
+  alertLine();
   inCity(db.from('needs').select('id', { count: 'exact', head: true }).eq('status', 'open'))
     .gt('expires_at', new Date().toISOString())
     .then(({ count }) => {
