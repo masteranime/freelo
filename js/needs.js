@@ -82,6 +82,7 @@ async function need(id) {
     db.from('needs').select(NEED_COLS).eq('id', id).maybeSingle(),
     db.rpc('need_card', { n: id }),
   ]);
+  if (route().name !== 'need' || +route().id !== id) return;
   const n = nr.data,
     card = cr.data;
   if (!n)

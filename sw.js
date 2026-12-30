@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell for weak connections and shows phone alerts.
 // Change VERSION here, in index.html, lang.js and js/data.js whenever a script or style changes.
-const VERSION = '20';
+const VERSION = '21';
 const CACHE = 'freelo-v' + VERSION;
 const SCRIPTS = [
   'data',

@@ -28,7 +28,9 @@ async function item(id) {
   view(
     '<div class="item"><div class="gal"><div class="skel" style="aspect-ratio:1/1;border-radius:0"></div></div></div>',
   );
+  const left = () => route().name !== 'item' || +route().id !== id; // the person already opened another page
   const i = (await db.from('items').select(ITEM_COLS).eq('id', id).maybeSingle()).data;
+  if (left()) return;
   if (!i)
     return view(
       emptyState(
@@ -43,6 +45,7 @@ async function item(id) {
       : { data: null },
     db.rpc('giver_card', { i: id }),
   ]);
+  if (left()) return;
   const myReq = reqRes.data,
     giver = cardRes.data,
     mine = !!(user && giver?.mine);
@@ -70,7 +73,7 @@ async function item(id) {
   } else if (i.status === 'available' && !i.hidden)
     action = `<button class="btn" id="ask" type="button">${icon('heart')}Ask for this item</button>`;
   else
-    status = `<div class="status no">${i.status === 'given' ? 'This item is already given to someone.' : 'This item is reserved for someone. If the plan changes, it will be free to ask for again.'}</div>`;
+    status = `<div class="status ${i.status === 'given' ? 'no' : 'wait'}">${i.status === 'given' ? 'This item is already given to someone.' : 'This item is reserved for someone. If the plan changes, it will be free to ask for again.'}</div>`;
   const shareBtn = `<button class="icon-btn" id="share" type="button" aria-label="Share this item">${icon('share')}</button>`;
   view(
     `<div class="item">
