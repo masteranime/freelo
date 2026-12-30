@@ -22,7 +22,7 @@ async function mail(id: number) {
   const job = data as Job | null;
   const letter = job && build(job);
   if (!letter) return reply({ mailed: false, why: 'not needed' });
-  const user = job.from || 'freelogobal@gmail.com';
+  const user = job.from || 'freeloglobal@gmail.com';
   const post = nodemailer.createTransport({ host: 'smtp.gmail.com', port: 465, secure: true, auth: { user, pass }, connectionTimeout: 15000, socketTimeout: 20000 });
   try {
     await post.sendMail({ from: { name: 'Freelo', address: user }, to: job.email, ...letter, headers: { 'Auto-Submitted': 'auto-generated' } });
