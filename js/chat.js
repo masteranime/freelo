@@ -84,7 +84,7 @@ async function chat(id) {
    <div class="who"><b>${esc(other.name)}</b><a href="#/item/${+r.items.id}">${giver ? 'Giving' : 'Receiving'}: ${esc(r.items.title)}</a></div>
    <button type="button" class="icon-btn" id="menu" aria-label="Chat options">${icon('more')}</button></header>
   ${given ? '' : noteOff ? '' : `<div class="cnote" id="cnote">${icon('shield')}Meet in public, in daylight. Never send money.<button type="button" id="cnx" aria-label="Hide tip">${icon('x')}</button></div>`}
-  ${given ? '' : `<div class="cnote pick">${icon('clock')}<span class="grow">${r.pickup_at ? `Pickup: ${esc(pickupText(r.pickup_at))}` : 'No pickup time yet'}</span><button type="button" class="btn sm line" id="pkb">${r.pickup_at ? 'Change' : 'Set time'}</button>${giver ? '' : '<button type="button" class="btn sm" id="gotb">I got it</button>'}</div>`}
+  ${given ? '' : `<div class="cnote pick">${icon('clock')}<span class="grow">${r.pickup_at ? `Pickup: ${esc(pickupText(r.pickup_at))}` : 'No pickup time yet'}</span><button type="button" class="btn sm line" id="pkb">${r.pickup_at ? 'Change' : 'Set time'}</button>${giver ? '<button type="button" class="btn sm" id="givb">Mark as given</button>' : '<button type="button" class="btn sm" id="gotb">I got it</button>'}</div>`}
   ${given && !giver && !r.got_at && !thanked ? `<div class="thanksbar">${icon('check')}<span>Did you get the item? Please confirm.</span><button class="btn sm" id="gotb" type="button">I got it</button></div>` : ''}
   ${given && !giver && !thanked && r.got_at ? `<div class="thanksbar" id="tb">${icon('heart')}<span>Got the item? Say thank you to ${esc(other.name)}.</span><button class="btn sm honey" id="ty" type="button">Say thanks</button></div>` : ''}
   ${given && (giver || thanked) ? `<div class="cnote">${icon('check')}This item was handed over. Thank you for sharing.</div>` : ''}
@@ -93,6 +93,16 @@ async function chat(id) {
   <form class="composer" id="cf"><button type="button" class="icon-btn" id="pic" aria-label="Send a photo">${icon('camera')}</button><button type="button" class="icon-btn" id="loc" aria-label="Share a meeting point">${icon('pin')}</button>
    <input id="m" maxlength="500" placeholder="Write a message" aria-label="Message" autocomplete="off"><button class="icon-btn send" aria-label="Send">${icon('send')}</button>
    <input type="file" id="cfile" accept="image/*" class="sr"></form></div>`);
+  const markGiven = async () => {
+    await run(db.from('items').update({ status: 'given' }).eq('id', r.items.id));
+    toast(givenWords());
+    celebrate();
+    chat(id);
+  };
+  $('#givb')?.addEventListener('click', async () => {
+    if (await confirmBox('Did you give it?', 'Tap yes only after they have the item.', 'Yes, mark as given'))
+      markGiven().catch(() => {});
+  });
   const box = $('#msgs');
   let last = '',
     loaded = false;
@@ -245,10 +255,7 @@ async function chat(id) {
     });
     $('#o-given')?.addEventListener('click', async () => {
       dlg.close();
-      await run(db.from('items').update({ status: 'given' }).eq('id', r.items.id));
-      toast(givenWords());
-      celebrate();
-      chat(id);
+      markGiven().catch(() => {});
     });
     $('#o-cancel')?.addEventListener('click', async () => {
       dlg.close();

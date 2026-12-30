@@ -153,7 +153,8 @@ function browse() {
  <section class="how"><h2 class="t-sec">How Freelo works</h2><ol>
   <li><b>Post a photo</b><small>Takes a minute and costs nothing</small></li>
   <li><b>Neighbours ask</b><small>You choose who gets it, no reasons needed</small></li>
-  <li><b>Chat and meet</b><small>Agree a public place and hand it over</small></li></ol></section>`);
+  <li><b>Chat and meet</b><small>Agree a public place and hand it over</small></li></ol>
+  <p class="safeline">${icon('shield')}<span>Names stay hidden until someone is chosen. Meet in public, in daylight, and never send money in advance.</span></p></section>`);
   startSlider();
   paintInstall();
   siteNote();

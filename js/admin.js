@@ -11,6 +11,9 @@ const adminView = {
   pq: '',
   poff: 0,
   land: '',
+  hf: 'way',
+  hq: '',
+  hoff: 0,
   done: false,
   dk: 'item',
   dq: '',
@@ -158,6 +161,7 @@ async function admin() {
   if (!profile?.is_admin) return view(emptyState('Admins only', 'This page is for the Freelo team.'));
   const T = [
     ['home', 'Overview'],
+    ['hand', 'Handovers'],
     ['world', 'World'],
     ['traffic', 'Traffic'],
     ['reports', 'Reports'],
@@ -188,6 +192,7 @@ async function admin() {
     await loadAdminTools();
     await {
       home: adHome,
+      hand: adHand,
       world: adWorld,
       traffic: adTraffic,
       safety: adSafety,
@@ -215,8 +220,8 @@ async function adHome(el) {
   el.innerHTML = `<div class="stats">
    ${jump('Open reports', o.reports, 'reports', true)}${jump('Posts to check', o.check, 'posts:item:check', true)}
    ${jump('People', o.users, 'people:all')}${jump('Items available', o.available, 'posts:item:live')}
-   ${jump('Open needs', o.needs, 'posts:need:live')}${jump('Items given', o.given, 'posts:item:done')}
-   ${jump('Reserved now', o.reserved, 'posts:item:busy')}${jump('Blocked people', o.blocked, 'people:blocked')}
+   ${jump('Open needs', o.needs, 'posts:need:live')}${jump('Items given', o.given, 'hand:given')}
+   ${jump('Reserved now', o.reserved, 'hand:way')}${jump('Blocked people', o.blocked, 'people:blocked')}
    ${jump('Hidden posts', o.hidden, 'posts:item:hidden')}<button type="button" class="stat" data-j="traffic"><b id="vt">0</b><span>Visitors today</span></button></div><div id="ax"></div>
   <p class="sub">Last 7 days: ${plural(+o.users7, 'new person', 'new people')}, ${plural(+o.items7, 'new item', 'new items')}. In total: ${plural(+o.requests, 'request', 'requests')}, ${plural(+o.messages, 'chat message', 'chat messages')}, ${plural(+o.thanks, 'thank you', 'thank yous')}, ${plural(+o.met, 'need met', 'needs met')}.</p>
   <div class="settings pad"><h2 class="t-sec">Last 14 days</h2><div class="bars" role="img" aria-label="New people and new posts per day, last 14 days">${o.days.map(d => `<div class="bar" title="${esc(d.d)}: ${+d.users} new people, ${+d.posts} new posts"><i class="u" style="height:${(+d.users / top) * 100}%"></i><i class="p" style="height:${(+d.posts / top) * 100}%"></i></div>`).join('')}</div>
@@ -242,6 +247,7 @@ async function adHome(el) {
           adminView.pq = '';
         }
         if (t === 'reports') adminView.done = false;
+        if (t === 'hand') Object.assign(adminView, { hf: a, hq: '' });
         admin();
       }),
   );

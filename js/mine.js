@@ -222,7 +222,7 @@ async function mine() {
         if (
           !(await confirmBox(
             `Give this to ${b.dataset.name}?`,
-            'They will be told, and a chat will open so you can agree on a public pickup place.',
+            'They will be told, and a chat will open. Meet in a public place in daylight, and keep your home address private.',
             'Yes, give it',
           ))
         )

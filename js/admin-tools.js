@@ -51,6 +51,102 @@ const sourceName = s => (s.startsWith('link.') ? `Your link: ${s.slice(5)}` : SO
 const card = (title, body, note = '') =>
   `<section class="settings pad"><h2 class="t-sec">${title}</h2>${note ? `<p class="sub">${note}</p>` : ''}${body}</section>`;
 
+// ---- handovers: who gives, who was chosen, and what happens next
+const MAILS = {
+  chosen: 'You were chosen',
+  offer: 'Offer',
+  yes: 'They said yes',
+  reserved: 'Reserved',
+  remind_giver: 'Reminder to giver',
+  remind_taker: 'Reminder to receiver',
+  done_giver: 'Thank you to giver',
+  done_taker: 'Thank you to receiver',
+};
+const STEP = {
+  way: ['', 'On its way'],
+  late: ['no', 'Late, not marked as given'],
+  offer: ['wait', 'Offer, waiting for a yes'],
+  given: ['done', 'Given'],
+};
+async function adHand(el, more = false) {
+  if (!more) adminView.hoff = 0;
+  const d = await run(db.rpc('admin_handovers', { filter: adminView.hf, q: adminView.hq, off: adminView.hoff }));
+  if (!el.isConnected) return;
+  const when = t =>
+    new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
+  const person = (role, name, email, city, alerts, id) =>
+    `<div class="hperson"><small>${role}</small><b>${esc(name)}</b><span class="cut">${esc(email)}</span><small>${city ? esc(city) + ', ' : ''}alerts ${alerts ? 'on' : 'off'}</small><button type="button" class="linkbtn" data-person="${esc(id)}">Details</button></div>`;
+  const rows = d.rows
+    .map(h => {
+      const src = photoUrl(h.photo),
+        [cls, step] = STEP[h.step] || STEP.way;
+      const steps = [
+        h.step === 'offer' ? `Offered ${when(h.asked_at)}` : `Chosen ${when(h.accepted_at)}`,
+        h.step === 'offer' ? '' : h.taker_seen_at ? 'Receiver opened the chat' : 'Receiver has not opened the chat yet',
+        +h.messages ? plural(+h.messages, 'chat message', 'chat messages') : 'No chat messages yet',
+        h.pickup_at
+          ? `Pickup ${when(h.pickup_at)}`
+          : h.step === 'given' || h.step === 'offer'
+            ? ''
+            : 'No pickup time set',
+        h.given_at ? `Given ${when(h.given_at)}` : '',
+        h.got_at ? 'Receiver confirmed' : h.step === 'given' ? 'Receiver has not confirmed yet' : '',
+        +h.waiting ? `${plural(+h.waiting, 'more person', 'more people')} waiting` : '',
+      ].filter(Boolean);
+      return `<div class="row giverow hand"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${icon(h.category)}</span>`}<div class="grow"><a class="title" href="#/item/${+h.item}">${esc(h.title)}</a><div class="pills"><span class="pill ${cls}">${step}</span>${h.need ? '<span class="pill">For a need</span>' : ''}</div><div class="small">${esc(h.area)}, ${esc(h.city)}, ${esc(landName(h.country))}</div></div></div>
+   <div class="hpair">${person('Giver', h.giver, h.giver_email, h.giver_city, h.giver_alerts, h.giver_id)}<span class="harrow">${icon('next')}</span>${person(h.step === 'offer' ? 'Offered to' : 'Receiver', h.taker, h.taker_email, h.taker_city, h.taker_alerts, h.taker_id)}</div>
+   <ul class="hsteps">${steps.map(s => `<li>${esc(s)}</li>`).join('')}</ul>
+   <div class="small"><b>Emails:</b> ${h.mails.length ? h.mails.map(m => `${MAILS[m.kind] || 'Email'} ${m.at ? '(sent ' + when(m.at) + ')' : '(waiting)'}`).join(', ') : 'none'}</div>
+   <div class="acts"><button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(h.giver_id)}">Message giver</button><button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(h.taker_id)}">Message receiver</button><button type="button" class="btn sm soft" data-hist="item:${+h.item}" data-t="${esc(h.title)}">All requests</button>${h.item_status === 'reserved' ? `<button type="button" class="linkbtn" data-free="${+h.item}">Cancel handover</button>` : ''}</div></div>`;
+    })
+    .join('');
+  const F = [
+    ['way', 'On the way'],
+    ['late', 'Late'],
+    ['offer', 'Offers'],
+    ['given', 'Given'],
+    ['all', 'All'],
+  ];
+  if (more) $('#pl').insertAdjacentHTML('beforeend', rows);
+  else {
+    el.innerHTML = `<form class="search" id="as">${icon('search')}<input id="aq" type="search" maxlength="60" placeholder="Item, name, email or city" value="${esc(adminView.hq)}" aria-label="Search handovers"><button class="btn sm">Search</button></form>
+   <div class="chips">${F.map(([v, n]) => `<button type="button" data-f="${v}" aria-pressed="${adminView.hf === v}">${n} <small>${+d.counts[v]}</small></button>`).join('')}</div><div id="pl">${rows || emptyState('Nothing here', adminView.hf === 'late' ? 'Every handover is on time.' : 'When a giver chooses someone, you see both people here.')}</div><div class="more" id="pm"></div>`;
+    $$('[data-f]', el).forEach(
+      b =>
+        (b.onclick = () => {
+          adminView.hf = b.dataset.f;
+          adHand(el);
+        }),
+    );
+    $('#as').onsubmit = e => {
+      e.preventDefault();
+      adminView.hq = $('#aq').value.trim();
+      adHand(el);
+    };
+  }
+  $('#pm').innerHTML = d.rows.length === 30 ? '<button type="button" class="btn line" id="pmb">Show more</button>' : '';
+  $('#pmb')?.addEventListener('click', () => {
+    adminView.hoff += 30;
+    adHand(el, true);
+  });
+  $$('[data-free]', el).forEach(b => (b.onclick = () => cancelHandover(+b.dataset.free, () => adHand(el))));
+  wirePeople(el);
+  wireHist(el);
+  wireActs(el, () => adHand(el));
+}
+async function cancelHandover(item, after) {
+  const why = await askWhy(
+    'Cancel this handover?',
+    'The chat closes and the item shows to everyone again. Both people are told.',
+    'Cancel handover',
+    true,
+    false,
+    'CANCEL',
+  );
+  if (why !== null)
+    adminFix({ act: 'item_release', target: String(item), reason: why || null }, 'Handover cancelled', after);
+}
+
 // ---- the whole world on one page
 const FEED = {
   item: ['gift', 'posted'],
@@ -403,18 +499,7 @@ function morePost(kind, p, after) {
     dlg.close();
     adminFix({ act: kind + '_renew', target: String(+p.id) }, 'Showing for 30 more days', after);
   });
-  $('#mp3')?.addEventListener('click', async () => {
-    const why = await askWhy(
-      'Cancel this handover?',
-      'The chat closes and the item shows to everyone again. Both people are told.',
-      'Cancel handover',
-      true,
-      false,
-      'CANCEL',
-    );
-    if (why !== null)
-      adminFix({ act: 'item_release', target: String(+p.id), reason: why || null }, 'Handover cancelled', after);
-  });
+  $('#mp3')?.addEventListener('click', () => cancelHandover(+p.id, after));
   $('#mp4').onclick = () => showPerson(p.uid);
 }
 async function editPost(kind, p, after) {

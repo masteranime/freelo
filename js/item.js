@@ -96,7 +96,7 @@ async function item(id) {
     <li>Items are given as they are, with no guarantee. Check the item before you take it.</li>
     <li>Check electronics, appliances, baby items and food carefully before using them.</li>
     <li>Meet in a public place in daylight and bring someone with you.</li>
-    <li>Never pay money or share bank details, even for "delivery". Report anyone who asks.</li></ul></details>
+    <li>The item is free. If you both choose delivery, the receiver pays only the courier, when the item arrives. Never send money in advance, and report anyone who asks.</li></ul></details>
    ${mine ? '' : `<button class="linkbtn" id="rep" type="button">Report this post</button>`}
    ${profile?.is_admin ? adminBar('item', i) : ''}
   </div></div>`,

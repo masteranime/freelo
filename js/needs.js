@@ -113,7 +113,7 @@ async function need(id) {
   ${card && !mine ? `<div class="trust"><span class="badge">${icon(card.google ? 'verified' : 'user')}</span><div><div class="t1">About this person</div><div class="t2">${trustHtml(card, 'asker')}</div></div></div>` : ''}
   ${mine ? `<div class="status">This is your need. ${open ? 'We will tell you when someone has it.' : ST[n.status] || 'It is hidden because 30 days passed.'}</div>` : open ? '' : `<div class="status no">${ST[n.status] || 'This need has expired.'}</div>`}
   <div class="actionbar">${action}<button class="icon-btn" id="share" type="button" aria-label="Share this need">${icon('share')}</button></div>
-  <details class="safety"><summary>${icon('shield')}Give safely</summary><ul><li>Give only things that are safe to use, and be honest about any problem.</li><li>Meet in a public place in daylight.</li><li>Never send money. Freelo is for things only. Report anyone who asks for cash.</li></ul></details>
+  <details class="safety"><summary>${icon('shield')}Give safely</summary><ul><li>Give only things that are safe to use, and be honest about any problem.</li><li>Meet in a public place in daylight.</li><li>The item is free. If you both choose delivery, the receiver pays only the courier, when the item arrives. Never send money in advance, and report anyone who asks.</li></ul></details>
   ${mine ? '' : '<button class="linkbtn" id="rep" type="button">Report this need</button>'}
   ${profile?.is_admin ? adminBar('need', n) : ''}</div>`,
     { bar: innerWidth < 900 },

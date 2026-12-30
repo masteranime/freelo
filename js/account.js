@@ -277,6 +277,10 @@ const NEWS = {
     'See the offer',
   ],
 };
+const safeList = () => `<ul class="safelist">
+  <li>${icon('shield')}<span>Meet in a public place, in daylight, and take someone with you.</span></li>
+  <li>${icon('user')}<span>Keep your home address and bank details private.</span></li>
+  <li>${icon('gift')}<span>The item is free. For delivery, the receiver pays only the courier, when it arrives.</span></li></ul>`;
 async function bigNews(count) {
   if (dlg.open || $('.onb') || route().name === 'chat' || bigNews.count === count) return;
   bigNews.count = count;
@@ -286,7 +290,7 @@ async function bigNews(count) {
   if (!n || dlg.open || route().name === 'chat') return;
   store.set('freelo-told', [...told.slice(-40), n.kind[0] + n.id].join(','));
   const [title, text, go] = NEWS[n.kind];
-  modal(`<div class="news"><div class="newspic">${PEOPLE()}</div><h2>${title}</h2><b class="title" data-raw>${esc(n.title)}</b><p class="sub">${text}</p></div>
+  modal(`<div class="news"><div class="newspic">${PEOPLE()}</div><h2>${title}</h2><b class="title" data-raw>${esc(n.title)}</b><p class="sub">${text}</p></div>${n.kind === 'offer' ? '' : safeList()}
    <div class="actions"><a class="btn wide" data-act="close" href="${n.kind === 'offer' ? '#/offers' : '#/chat/' + +n.id}">${go}</a><button class="linkbtn" data-act="close" type="button">Later</button></div>`);
   chime();
   bigNews.count = null;

@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell for weak connections and shows phone alerts.
 // Change VERSION here, in index.html, lang.js and js/data.js whenever a script or style changes.
-const VERSION = '23';
+const VERSION = '24';
 const CACHE = 'freelo-v' + VERSION;
 const SCRIPTS = [
   'data',
@@ -79,7 +79,7 @@ self.addEventListener('push', e => {
   }
   const url = typeof d.url === 'string' && /^\/#\/[a-z]+(\/\d+)?$/.test(d.url) ? d.url : '/';
   // the important ones stay on the screen until the person looks at them
-  const big = /chosen|said yes|reserved|what you need/i.test(String(d.title || ''));
+  const big = /chosen|said yes|reserved|what you need|did you g/i.test(String(d.title || ''));
   e.waitUntil(
     self.registration.showNotification(String(d.title || 'Freelo').slice(0, 80), {
       body: String(d.body || '').slice(0, 140),

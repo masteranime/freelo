@@ -3592,3 +3592,89 @@ html[lang='ur'] .l-ur {
 #al {
   margin: 10px 0 0;
 }
+
+/* safety words */
+.safelist {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 12px;
+  border-radius: var(--r-m);
+  background: var(--tint);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+.safelist li {
+  display: flex;
+  gap: 9px;
+  align-items: flex-start;
+}
+.safelist li + li {
+  margin-top: 8px;
+}
+.safelist svg.i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--green);
+}
+.safeline {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 14px 0 0;
+  color: var(--soft);
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+.safeline svg.i {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--green);
+}
+.cnote.pick {
+  flex-wrap: wrap;
+}
+/* admin: handovers */
+.hpair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  gap: 6px;
+  width: 100%;
+  margin: 10px 0 0;
+}
+.hperson {
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--r-m);
+  background: var(--tint);
+  font-size: 0.88rem;
+}
+.hperson > * {
+  display: block;
+  max-width: 100%;
+}
+.hperson b {
+  overflow-wrap: anywhere;
+}
+.hperson small {
+  color: var(--soft);
+}
+.hperson .cut {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hperson .linkbtn {
+  padding: 4px 0 0;
+}
+.harrow {
+  display: grid;
+  place-items: center;
+  color: var(--green);
+}
+.hsteps {
+  margin: 10px 0 6px;
+  padding-left: 18px;
+  font-size: 0.88rem;
+}
