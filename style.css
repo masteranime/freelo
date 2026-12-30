@@ -3553,3 +3553,42 @@ html[lang='ur'] .l-ur {
   flex-direction: column;
   align-items: center;
 }
+
+/* admin: world */
+.worldrow,
+.feedrow {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.worldrow {
+  flex-wrap: wrap;
+}
+.worldrow:last-child,
+.feedrow:last-child {
+  border: 0;
+}
+.worldrow .grow,
+.feedrow .grow {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.worldrow small,
+.feedrow small {
+  display: block;
+  color: var(--soft);
+  font-size: 0.82rem;
+}
+.worldrow .acts {
+  margin: 0;
+}
+.feedrow svg.i {
+  flex: none;
+  color: var(--green);
+}
+#al {
+  margin: 10px 0 0;
+}

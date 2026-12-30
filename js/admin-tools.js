@@ -51,6 +51,53 @@ const sourceName = s => (s.startsWith('link.') ? `Your link: ${s.slice(5)}` : SO
 const card = (title, body, note = '') =>
   `<section class="settings pad"><h2 class="t-sec">${title}</h2>${note ? `<p class="sub">${note}</p>` : ''}${body}</section>`;
 
+// ---- the whole world on one page
+const FEED = {
+  item: ['gift', 'posted'],
+  need: ['hand', 'asks for'],
+  person: ['user', 'joined Freelo'],
+  asked: ['heart', 'asked to get'],
+  chosen: ['check', 'was chosen for'],
+};
+async function adWorld(el) {
+  const w = await run(db.rpc('admin_world'));
+  if (!el.isConnected) return;
+  const name = k => (k === '?' ? 'Country not chosen yet' : LANDS.includes(k) ? landName(k) : countryName(k));
+  const sum = k => w.lands.reduce((n, l) => n + +l[k], 0);
+  const lands = w.lands.filter(l => l.k !== '?').length;
+  el.innerHTML = `<div class="stats"><div class="stat plain"><b>${lands}</b><span>${lands === 1 ? 'Country' : 'Countries'}</span></div><div class="stat plain"><b>${sum('people')}</b><span>People</span></div><div class="stat plain"><b>${sum('items')}</b><span>Items available</span></div><div class="stat plain"><b>${sum('needs')}</b><span>Open needs</span></div></div>
+  ${card(
+    'Countries',
+    w.lands
+      .map(
+        l =>
+          `<div class="worldrow"><div class="grow"><b>${esc(name(l.k))}</b><small>${plural(+l.people, 'person', 'people')}${+l.fresh ? ` (${+l.fresh} new this week)` : ''}, ${plural(+l.items, 'item', 'items')}, ${+l.reserved} reserved, ${+l.given} given, ${plural(+l.needs, 'need', 'needs')}</small></div><div class="acts">${l.k === '?' ? '' : `<button type="button" class="btn sm line" data-w="posts:item:${esc(l.k)}">Items</button><button type="button" class="btn sm line" data-w="posts:need:${esc(l.k)}">Needs</button>`}<button type="button" class="btn sm soft" data-w="people:all:${esc(l.k)}">People</button></div></div>`,
+      )
+      .join('') || '<p class="sub">Nobody yet.</p>',
+  )}
+  ${card(
+    'What is happening now',
+    w.feed
+      .map(f => {
+        const [ic, verb] = FEED[f.kind] || ['info', ''];
+        return `<div class="feedrow">${icon(ic)}<div class="grow"><span><b>${esc(f.name)}</b> ${verb} ${f.id ? `<a href="#/${f.kind === 'need' ? 'need' : 'item'}/${+f.id}">${esc(f.title)}</a>` : ''}</span><small>${f.city ? esc(f.city) + ', ' : ''}${esc(name(f.country || '?'))}, ${ago(f.at)}</small></div></div>`;
+      })
+      .join('') || '<p class="sub">Nothing yet.</p>',
+    'The last 40 things from every country.',
+  )}`;
+  $$('[data-w]', el).forEach(
+    b =>
+      (b.onclick = () => {
+        const [t, a, c] = b.dataset.w.split(':');
+        adminView.land = c;
+        adminView.tab = t;
+        if (t === 'posts') Object.assign(adminView, { kind: a, filter: 'all', q: '' });
+        else Object.assign(adminView, { pf: 'all', pq: '' });
+        admin();
+      }),
+  );
+}
+
 // ---- traffic
 async function adTraffic(el) {
   const days = adminView.days;

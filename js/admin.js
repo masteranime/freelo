@@ -10,6 +10,7 @@ const adminView = {
   pf: 'all',
   pq: '',
   poff: 0,
+  land: '',
   done: false,
   dk: 'item',
   dq: '',
@@ -157,6 +158,7 @@ async function admin() {
   if (!profile?.is_admin) return view(emptyState('Admins only', 'This page is for the Freelo team.'));
   const T = [
     ['home', 'Overview'],
+    ['world', 'World'],
     ['traffic', 'Traffic'],
     ['reports', 'Reports'],
     ['posts', 'Posts'],
@@ -186,6 +188,7 @@ async function admin() {
     await loadAdminTools();
     await {
       home: adHome,
+      world: adWorld,
       traffic: adTraffic,
       safety: adSafety,
       reports: adReports,
@@ -227,6 +230,7 @@ async function adHome(el) {
     b =>
       (b.onclick = () => {
         const [t, a, c] = b.dataset.j.split(':');
+        adminView.land = '';
         adminView.tab = t;
         if (t === 'posts') {
           adminView.kind = a;
@@ -303,10 +307,28 @@ async function adReports(el) {
   );
   wireActs(el, reAdmin);
 }
+// one country or the whole world, for Posts and People
+const landQ = q => (adminView.land ? `@${adminView.land} ${q}` : q);
+const landPick = () =>
+  `<select id="al" aria-label="Country"><option value="">Whole world</option>${LANDS.map(c => [landName(c), c])
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([n, c]) => `<option value="${c}"${adminView.land === c ? ' selected' : ''}>${esc(n)}</option>`)
+    .join('')}<option value="?"${adminView.land === '?' ? ' selected' : ''}>Country not chosen yet</option></select>`;
+const wireLand = again => {
+  $('#al').onchange = e => {
+    adminView.land = e.target.value;
+    again();
+  };
+};
 async function adPosts(el, more = false) {
   if (!more) adminView.off = 0;
   const list = await run(
-    db.rpc('admin_posts', { kind: adminView.kind, q: adminView.q, filter: adminView.filter, off: adminView.off }),
+    db.rpc('admin_posts', {
+      kind: adminView.kind,
+      q: landQ(adminView.q),
+      filter: adminView.filter,
+      off: adminView.off,
+    }),
   );
   if (!el.isConnected) return;
   const F = [
@@ -332,7 +354,7 @@ async function adPosts(el, more = false) {
   if (more) $('#pl').insertAdjacentHTML('beforeend', rows);
   else {
     el.innerHTML = `<div class="chips"><button type="button" data-k="item" aria-pressed="${k === 'item'}">Items</button><button type="button" data-k="need" aria-pressed="${k === 'need'}">Needs</button></div>
-   <form class="search" id="as">${icon('search')}<input id="aq" type="search" maxlength="60" placeholder="Title, name, email or city" value="${esc(adminView.q)}" aria-label="Search posts"><button class="btn sm">Search</button></form>
+   <form class="search" id="as">${icon('search')}<input id="aq" type="search" maxlength="60" placeholder="Title, name, email or city" value="${esc(adminView.q)}" aria-label="Search posts"><button class="btn sm">Search</button></form>${landPick()}
    <div class="chips">${F.map(([v, n]) => `<button type="button" data-f="${v}" aria-pressed="${adminView.filter === v}">${n}</button>`).join('')}</div><div id="pl">${rows || emptyState('Nothing here', 'Try another filter or search.')}</div><div class="more" id="pm"></div>`;
     $$('[data-k]', el).forEach(
       b =>
@@ -348,6 +370,7 @@ async function adPosts(el, more = false) {
           adPosts(el);
         }),
     );
+    wireLand(() => adPosts(el));
     $('#as').onsubmit = e => {
       e.preventDefault();
       adminView.q = $('#aq').value.trim();
@@ -365,6 +388,7 @@ async function adPosts(el, more = false) {
         adminView.tab = 'people';
         adminView.pf = 'all';
         adminView.pq = b.dataset.who;
+        adminView.land = '';
         admin();
       }),
   );
@@ -495,6 +519,7 @@ async function adDeleted(el, more = false) {
         adminView.tab = 'people';
         adminView.pf = 'all';
         adminView.pq = b.dataset.who;
+        adminView.land = '';
         admin();
       }),
   );
@@ -502,7 +527,7 @@ async function adDeleted(el, more = false) {
 }
 async function adPeople(el, more = false) {
   if (!more) adminView.poff = 0;
-  const list = await run(db.rpc('admin_people', { q: adminView.pq, filter: adminView.pf, off: adminView.poff }));
+  const list = await run(db.rpc('admin_people', { q: landQ(adminView.pq), filter: adminView.pf, off: adminView.poff }));
   if (!el.isConnected) return;
   const F = [
     ['all', 'All'],
@@ -521,7 +546,7 @@ async function adPeople(el, more = false) {
     .join('');
   if (more) $('#pl').insertAdjacentHTML('beforeend', rows);
   else {
-    el.innerHTML = `<form class="search" id="as">${icon('search')}<input id="aq" type="search" maxlength="60" placeholder="Name, email or city" value="${esc(adminView.pq)}" aria-label="Search people"><button class="btn sm">Search</button></form>
+    el.innerHTML = `<form class="search" id="as">${icon('search')}<input id="aq" type="search" maxlength="60" placeholder="Name, email or city" value="${esc(adminView.pq)}" aria-label="Search people"><button class="btn sm">Search</button></form>${landPick()}
    <div class="chips">${F.map(([v, n]) => `<button type="button" data-f="${v}" aria-pressed="${adminView.pf === v}">${n}</button>`).join('')}</div><div id="pl">${rows || emptyState('Nobody here', 'Try another filter or search.')}</div><div class="more" id="pm"></div>`;
     $$('[data-f]', el).forEach(
       b =>
@@ -530,6 +555,7 @@ async function adPeople(el, more = false) {
           adPeople(el);
         }),
     );
+    wireLand(() => adPeople(el));
     $('#as').onsubmit = e => {
       e.preventDefault();
       adminView.pq = $('#aq').value.trim();
@@ -548,6 +574,7 @@ async function adPeople(el, more = false) {
         adminView.kind = 'item';
         adminView.filter = 'all';
         adminView.q = b.dataset.posts;
+        adminView.land = '';
         admin();
       }),
   );

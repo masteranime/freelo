@@ -203,3 +203,5 @@ alter table public.items add column if not exists given_at timestamptz; -- set o
 -- public.kindness(land): counts and cards of awarded items, never names, areas or person ids
 -- v22: giver also gets "Your item is reserved"; public.my_news() feeds the "You were chosen" window;
 -- a given item can not be rewritten by its owner (private.stamp_given)
+-- v23: private.mails + mail()/mail_kick()/mail_retry() (email when chosen, sent by the push function),
+-- admin_world(), and "@PK word" searches in admin_people/admin_posts
