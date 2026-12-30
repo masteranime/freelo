@@ -249,7 +249,9 @@ function giveForm(old, need = null) {
           continue;
         }
         const path = `${crypto.randomUUID()}/${Date.now()}-${rnd()}.jpg`;
-        await run(db.storage.from('photos').upload(path, p.blob, { contentType: 'image/jpeg' }));
+        await run(
+          db.storage.from('photos').upload(path, p.blob, { contentType: 'image/jpeg', cacheControl: '31536000' }),
+        );
         paths.push(path);
         p.path = path;
       }

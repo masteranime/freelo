@@ -1,5 +1,6 @@
 {
   "cleanUrls": false,
+  "regions": ["bom1"],
   "headers": [
     {
       "source": "/(.*)",

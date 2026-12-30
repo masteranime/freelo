@@ -1,6 +1,6 @@
 // Service worker: keeps the app shell for weak connections and shows phone alerts.
 // Change VERSION here, in index.html, lang.js and js/data.js whenever a script or style changes.
-const VERSION = '30';
+const VERSION = '31';
 const CACHE = 'freelo-v' + VERSION;
 const SCRIPTS = [
   'data',
@@ -10,11 +10,13 @@ const SCRIPTS = [
   'art',
   'ui',
   'account',
+  'search',
   'home',
   'found',
   'photos',
   'item',
   'give',
+  'matches',
   'mine',
   'needs',
   'chat',
@@ -66,7 +68,17 @@ self.addEventListener('fetch', e => {
       return res;
     });
   // files with a version never change, so the saved copy is safe to use first
-  if (versioned) e.respondWith(caches.match(e.request).then(hit => hit || fromNetwork()));
+  // the home page opens from the saved copy at once, and a fresh copy is saved for next time
+  if (e.request.mode === 'navigate' && url.pathname === '/') {
+    const fresh = fromNetwork();
+    e.waitUntil(fresh.catch(() => {}));
+    e.respondWith(
+      caches
+        .open(CACHE)
+        .then(c => c.match('/'))
+        .then(hit => hit || fresh),
+    );
+  } else if (versioned) e.respondWith(caches.match(e.request).then(hit => hit || fromNetwork()));
   else e.respondWith(fromNetwork().catch(() => caches.match(e.request).then(hit => hit || caches.match('/'))));
 });
 

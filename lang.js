@@ -1,7 +1,14 @@
 'use strict';
 /* language switch: English is the default, Urdu files are fetched only when somebody chooses Urdu */
+// first visit: ask which country this is while the scripts are still loading
+try {
+  if (!localStorage.getItem('freelo-land') && !localStorage.getItem('freelo-land-guess'))
+    window.freeloWhere = fetch('/api/where')
+      .then(r => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
+} catch {}
 (() => {
-  const V = '?v=30',
+  const V = '?v=31',
     root = document.documentElement;
   const get = () => {
     try {

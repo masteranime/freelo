@@ -38,9 +38,11 @@ const visitSource = (() => {
 
 let visitPlace = null;
 function whereAmI() {
-  visitPlace ||= fetch('/api/where')
-    .then(r => (r.ok ? r.json() : {}))
-    .catch(() => ({}));
+  visitPlace ||=
+    window.freeloWhere ||
+    fetch('/api/where')
+      .then(r => (r.ok ? r.json() : {}))
+      .catch(() => ({}));
   return visitPlace;
 }
 

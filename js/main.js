@@ -52,12 +52,20 @@ function go() {
 }
 addEventListener('hashchange', go);
 async function afterAuth() {
-  await loadProfile();
   let back = '';
   try {
     back = sessionStorage.getItem('freelo-back') || '';
     if (user) sessionStorage.removeItem('freelo-back');
   } catch {}
+  // the home page does not have to wait for the profile
+  const early = !!user && !profile && !back && route().name === 'browse',
+    was = land;
+  if (early) go();
+  await loadProfile();
+  if (early && profile && land === was && homeLand() === land) {
+    if (profile.blocked && $('#sitenote')) siteNote();
+    return;
+  }
   if (user && back && back !== location.hash) {
     location.hash = back;
     return;
@@ -91,4 +99,7 @@ db.auth.onAuthStateChange((ev, s) => {
 document.addEventListener('visibilitychange', () => {
   if (!document.hidden && user) badges();
 });
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+// after the page has loaded, so saving files for later does not slow down the first visit
+const startWorker = () => navigator.serviceWorker.register('/sw.js').catch(() => {});
+if ('serviceWorker' in navigator)
+  document.readyState === 'complete' ? startWorker() : addEventListener('load', startWorker);
