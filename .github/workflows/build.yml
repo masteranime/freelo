@@ -1,0 +1,29 @@
+name: Build Android app
+on:
+  push:
+    branches: [android]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: chmod +x gradlew && ./gradlew --no-daemon bundleRelease assembleRelease
+      - name: Put the unsigned files on the Releases page
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp app/build/outputs/bundle/release/app-release.aab freelo-unsigned.aab
+          cp app/build/outputs/apk/release/app-release-unsigned.apk freelo-unsigned.apk
+          sha256sum freelo-unsigned.* | tee checksums.txt
+          gh release view android-build >/dev/null 2>&1 || gh release create android-build --prerelease --target android --title "Android build (unsigned)" --notes "Automatic build for testing. Not signed, not for install."
+          gh release upload android-build freelo-unsigned.aab freelo-unsigned.apk checksums.txt --clobber

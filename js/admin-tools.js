@@ -1,0 +1,401 @@
+// More admin tools: traffic, safety, one person's page, corrections and backups. Loaded only for the admin.
+'use strict';
+
+const PROVINCES = {
+  PB: 'Punjab',
+  SD: 'Sindh',
+  KP: 'Khyber Pakhtunkhwa',
+  BA: 'Balochistan',
+  IS: 'Islamabad',
+  GB: 'Gilgit-Baltistan',
+  JK: 'Azad Kashmir',
+  TA: 'Tribal areas',
+};
+const SOURCES = {
+  direct: 'Opened directly',
+  whatsapp: 'WhatsApp',
+  facebook: 'Facebook',
+  instagram: 'Instagram',
+  reddit: 'Reddit',
+  linkedin: 'LinkedIn',
+  youtube: 'YouTube',
+  tiktok: 'TikTok',
+  twitter: 'X (Twitter)',
+  google: 'Google search',
+  bing: 'Bing search',
+};
+const PAGES = {
+  home: 'Home',
+  item: 'An item',
+  needs: 'Needs list',
+  need: 'A need',
+  give: 'Give an item',
+  ask: 'Ask for something',
+  chats: 'Chats',
+  chat: 'A chat',
+  mine: 'My stuff',
+  profile: 'Profile',
+  rules: 'Rules',
+  why: 'Why we give',
+  other: 'Other',
+};
+const countryName = code => {
+  if (!/^[A-Z]{2}$/.test(code)) return 'Not known';
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'region' }).of(code) || code;
+  } catch {
+    return code;
+  }
+};
+const sourceName = s => (s.startsWith('link.') ? `Your link: ${s.slice(5)}` : SOURCES[s] || s);
+const card = (title, body, note = '') =>
+  `<section class="settings pad"><h2 class="t-sec">${title}</h2>${note ? `<p class="sub">${note}</p>` : ''}${body}</section>`;
+
+// ---- traffic
+async function adTraffic(el) {
+  const days = adminView.days;
+  const t = await run(db.rpc('admin_traffic', { days }));
+  if (!el.isConnected) return;
+  const change = (now, before) => {
+    if (!+before) return '';
+    const p = Math.round(((now - before) / before) * 100);
+    return `<small class="${p < 0 ? 'down' : 'up'}">${p < 0 ? 'Down' : 'Up'} ${Math.abs(p)}%</small>`;
+  };
+  const tile = (n, label, extra = '') => `<div class="stat plain"><b>${n}</b><span>${label}</span>${extra}</div>`;
+  const list = (rows, name) => rows.map(r => ({ label: name(r), n: r.n }));
+  const range = [
+    [1, 'Today'],
+    [7, '7 days'],
+    [30, '30 days'],
+    [90, '90 days'],
+  ];
+  const steps = [
+    { label: 'Visitors', n: t.visitors },
+    { label: 'Joined Freelo', n: t.joined },
+    { label: 'Asked for an item', n: t.askers },
+    { label: 'Were chosen', n: t.chosen },
+    { label: 'Got the item', n: t.given },
+  ];
+  el.innerHTML = `<div class="chips">${range.map(([n, s]) => `<button type="button" data-days="${n}" aria-pressed="${n === days}">${s}</button>`).join('')}</div>
+   ${t.since ? '' : `<div class="sitenote">${icon('info')}<span>Counting has just started. Numbers show here as people open Freelo.</span></div>`}
+   <div class="stats">${tile(+t.now, 'Here now (last 5 minutes)')}${tile(+t.visitors, 'Visitors', change(+t.visitors, +t.visitors_before))}${tile(+t.views, 'Pages opened', change(+t.views, +t.views_before))}${tile(+t.joined, 'New people joined')}</div>
+   ${
+     days > 1
+       ? card(
+           'Visitors and pages opened',
+           `${legend([
+             { name: 'Visitors', color: INK.green },
+             { name: 'Pages opened', color: INK.amber },
+           ])}<div class="chart" id="tl"></div>${asTable(
+             ['Day', 'Visitors', 'Pages opened', 'Joined'],
+             [...t.series].reverse().map(s => [s.d, s.visitors, s.views, s.joined]),
+           )}`,
+         )
+       : ''
+   }
+   <div class="twocol">
+   ${card(
+     'Countries',
+     barList(
+       list(t.countries, r => countryName(r.k)),
+       { total: +t.visitors },
+     ),
+   )}
+   ${card('Provinces of Pakistan', barList(list(t.regions, r => PROVINCES[r.k] || r.k)))}
+   ${card('Cities', barList(t.cities.map(r => ({ label: r.k, n: r.n, note: r.c === 'PK' ? '' : countryName(r.c) }))), 'About right, not exact. Mobile internet often shows the city of the phone company.')}
+   ${card(
+     'Where people come from',
+     barList(
+       list(t.sources, r => sourceName(r.k)),
+       { total: +t.visitors },
+     ),
+     'WhatsApp often hides itself, so it can count as opened directly.',
+   )}
+   ${card('Busy hours', '<div id="th"></div>', 'Pakistan time. Post and share when most people are here.')}
+   ${card('How far people go', barList(steps), 'From opening Freelo to getting an item.')}
+   ${card(
+     'Most viewed items',
+     barList(
+       t.top.map(r => ({ label: r.k, n: r.n, href: '#/item/' + +r.id, note: plural(+r.asks, 'request', 'requests') })),
+       { empty: 'No item was opened yet.' },
+     ),
+   )}
+   ${card(
+     'Pages',
+     barList(
+       list(t.pages, r => PAGES[r.k] || r.k),
+       { total: +t.views },
+     ),
+   )}
+   ${card(
+     'Phones and computers',
+     barList(
+       list(t.devices, r => r.k),
+       { total: +t.visitors },
+     ),
+   )}
+   ${card(
+     'Language',
+     barList(
+       list(t.langs, r => (r.k === 'ur' ? 'Urdu' : 'English')),
+       { total: +t.visitors },
+     ),
+   )}
+   </div>
+   <form class="settings pad" id="lk"><h2 class="t-sec">Make a link you can count</h2><p class="sub">Give each group its own link, then see here which one brings people.</p>
+    <label class="f" for="lkn">Name of the group or person</label><input id="lkn" maxlength="20" placeholder="For example: society-group" autocapitalize="off">
+    <div class="actions"><button class="btn">Copy link</button></div></form>
+   <p class="small">A person who comes on two days counts two times, because Freelo does not follow people. Your own visits and robots are not counted. Visits are deleted after 90 days.</p>`;
+  $$('[data-days]', el).forEach(
+    b =>
+      (b.onclick = () => {
+        adminView.days = +b.dataset.days;
+        adTraffic(el).catch(() => {});
+      }),
+  );
+  if (days > 1)
+    lineChart(
+      $('#tl'),
+      t.series.map(s => s.d),
+      [
+        { name: 'Visitors', color: INK.green, values: t.series.map(s => +s.visitors) },
+        { name: 'Pages opened', color: INK.amber, values: t.series.map(s => +s.views) },
+      ],
+    );
+  hourChart($('#th'), t.hours.map(Number));
+  $('#lk').onsubmit = async e => {
+    e.preventDefault();
+    const name = $('#lkn')
+      .value.trim()
+      .toLowerCase()
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9-]/g, '');
+    if (!name) return toast('Write a name with English letters');
+    const url = HOME + '?from=' + name;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast('Link copied: ' + url);
+    } catch {
+      toast(url);
+    }
+  };
+}
+
+// ---- overview extras
+async function adExtra(el) {
+  const s = await run(db.rpc('admin_insights'));
+  if (!el.isConnected) return;
+  const jobs = [
+    ...s.waiting.map(
+      w =>
+        `<button type="button" class="setrow" data-hist="item:${+w.id}" data-t="${esc(w.title)}">${icon('clock')}<span class="grow"><b>${plural(+w.n, 'person is', 'people are')} waiting for ${esc(w.title)}</b><small>First request ${ago(w.since)}. The giver has not answered.</small></span>${icon('next')}</button>`,
+    ),
+    ...s.heavy.map(
+      h =>
+        `<button type="button" class="setrow" data-person="${esc(h.id)}">${icon('user')}<span class="grow"><b>${esc(h.name)} asks a lot</b><small>${plural(+h.asks, 'request', 'requests')} and ${+h.got} received in 30 days</small></span>${icon('next')}</button>`,
+    ),
+  ];
+  const off = [
+    ['posts_on', 'New posts'],
+    ['asks_on', 'New requests'],
+    ['chats_on', 'Chat'],
+  ].filter(([k]) => !s.rules[k]);
+  el.innerHTML = `${off.length ? `<div class="sitenote stop">${icon('info')}<span>${off.map(o => o[1]).join(', ')} paused by you. Turn on again in Safety.</span></div>` : ''}
+   ${jobs.length ? `<h2 class="t-sec" style="margin-top:20px">Worth a look</h2><div class="settings">${jobs.join('')}</div>` : ''}
+   <div class="twocol">${card('Given and needed, by type', pairList(s.cats), 'A long amber bar means people need this. Ask for these items when you share Freelo.')}
+   ${card('Given and needed, by city', pairList(s.cities))}
+   ${card('People by country', barList((s.lands || []).map(r => ({ label: r.k === '?' ? 'Not chosen yet' : landName(r.k), n: r.people, note: `${plural(+r.items, 'item', 'items')}, ${plural(+r.needs, 'need', 'needs')}` }))))}</div>`;
+  wireHist(el);
+  wirePeople(el);
+}
+
+// ---- safety
+function toCsv(rows) {
+  if (!rows.length) return '';
+  const cols = Object.keys(rows[0]);
+  const cell = v => {
+    let s = v === null || v === undefined ? '' : String(v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; // a sheet must not run it as a formula
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  return '\ufeff' + [cols, ...rows.map(r => cols.map(c => r[c]))].map(r => r.map(cell).join(',')).join('\r\n');
+}
+async function adSafety(el) {
+  const s = await run(db.rpc('admin_insights'));
+  if (!el.isConnected) return;
+  const r = s.rules;
+  const h = s.health;
+  const mb = n => (n / 1048576 < 10 ? (n / 1048576).toFixed(1) : Math.round(n / 1048576)) + ' MB';
+  const SW = [
+    ['posts_on', 'New posts', 'People can post items and needs'],
+    ['asks_on', 'New requests', 'People can ask for items'],
+    ['chats_on', 'Chat messages', 'People can write in chats'],
+  ];
+  el.innerHTML = `<h2 class="t-sec">Emergency switches</h2><p class="sub">Use these only in an attack or a big problem. Nothing is deleted, and people see a polite message.</p>
+   <div class="settings">${SW.map(([k, n, d]) => `<div class="setrow"><div class="grow"><b>${n}</b><small>${d}${r[k] ? '' : '. Paused now'}</small></div><label class="switch"><input type="checkbox" data-sw="${k}" data-n="${n}"${r[k] ? ' checked' : ''} aria-label="${n}"><span></span></label></div>`).join('')}</div>
+   <form class="settings pad" id="bw"><h2 class="t-sec">Blocked words</h2><p class="sub">A new post with one of these words is hidden first, and you get an alert. Then you can show it or delete it. Works in Urdu too.</p>
+    <textarea id="bwt" rows="4" placeholder="One word on each line, or with commas. For example: easypaisa, pistol" aria-label="Blocked words">${esc((r.words || []).join(', '))}</textarea><div class="actions"><button class="btn">Save words</button></div></form>
+   ${card('Free plan used', `<div class="barlist">${meter('Photos', +h.bytes, 1073741824, `${mb(+h.bytes)} of 1 GB`)}${meter('Database', +h.db, 524288000, `${mb(+h.db)} of 500 MB`)}${meter('Active people, 30 days', +h.active, 50000, `${+h.active} of 50,000`)}</div>`, 'Limits of the Supabase free plan. They can change.')}
+   ${card('Is everything working?', `<div class="cityrow"><span>Photos saved</span><b>${+h.files}</b></div><div class="cityrow"><span>People with phone alerts on</span><b>${+h.alerts}</b></div><div class="cityrow"><span>Daily reminder, last run</span><b>${esc(h.reminder ? h.reminder.replace('succeeded', 'Worked') : 'Not yet')}</b></div>`)}
+   ${card(
+     'Download a backup',
+     `<div class="acts">${[
+       ['people', 'People'],
+       ['items', 'Items'],
+       ['needs', 'Needs'],
+       ['requests', 'Requests'],
+     ]
+       .map(([k, n]) => `<button type="button" class="btn sm line" data-dl="${k}">${icon('download')}${n}</button>`)
+       .join('')}</div>`,
+     'Opens in Excel or Google Sheets. It has emails, so keep it private. Each download is saved in History. Photos and chats are not in it.',
+   )}`;
+  $$('[data-sw]', el).forEach(
+    box =>
+      (box.onchange = async () => {
+        const on = box.checked;
+        const name = box.dataset.n;
+        const ok =
+          on ||
+          (await askWhy(
+            `Pause ${name.toLowerCase()}?`,
+            'It stops for everyone until you turn it on again.',
+            'Pause it',
+            true,
+            false,
+            'PAUSE',
+          )) !== null;
+        if (!ok) return (box.checked = true);
+        try {
+          await run(db.rpc('admin_fix', { act: box.dataset.sw, target: on ? 'on' : 'off' }));
+          toast(on ? `${name}: on again` : `${name}: paused`);
+        } catch {}
+        reAdmin();
+      }),
+  );
+  $('#bw').onsubmit = async e => {
+    e.preventDefault();
+    try {
+      await run(db.rpc('admin_fix', { act: 'words', target: $('#bwt').value }));
+      toast('Words saved');
+      reAdmin();
+    } catch {}
+  };
+  $$('[data-dl]', el).forEach(
+    b =>
+      (b.onclick = async () => {
+        b.disabled = true;
+        try {
+          const rows = await run(db.rpc('admin_export', { kind: b.dataset.dl }));
+          if (!rows?.length) return toast('Nothing to download yet');
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(new Blob([toCsv(rows)], { type: 'text/csv;charset=utf-8' }));
+          a.download = `freelo-${b.dataset.dl}-${new Date().toISOString().slice(0, 10)}.csv`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          toast('Backup downloaded');
+        } catch {
+        } finally {
+          b.disabled = false;
+        }
+      }),
+  );
+}
+
+// ---- one person
+const wirePeople = el => $$('[data-person]', el).forEach(b => (b.onclick = () => showPerson(b.dataset.person)));
+async function showPerson(id) {
+  let p;
+  try {
+    p = await run(db.rpc('admin_person', { uid: id }));
+  } catch {
+    return;
+  }
+  const group = (title, rows, row) =>
+    rows.length
+      ? `<details class="pgroup"><summary>${title} <b>${rows.length}</b></summary>${rows.map(row).join('')}</details>`
+      : '';
+  const post = kind => x =>
+    `<div class="cityrow"><a href="#/${kind}/${+x.id}" data-act="close" class="cut">${esc(x.title)}</a><span class="small">${x.hidden ? 'hidden' : esc(x.status)}, ${ago(x.created_at)}</span></div>`;
+  sheet(`<div class="me-head" style="margin:4px 0"><span class="avatar">${initial(p.name)}</span><div class="grow" style="min-width:0"><h2 style="margin:0">${esc(p.name)}</h2><div class="small cut">${esc(p.email)}</div></div></div>
+   <div class="pills">${p.is_admin ? '<span class="pill">Admin</span>' : ''}${p.blocked ? '<span class="pill no">Blocked</span>' : ''}<span class="pill done">${p.google ? 'Google account' : 'Email sign-in'}</span>${p.alerts ? '<span class="pill done">Alerts on</span>' : ''}</div>
+   <p class="small">${+p.points} points. ${+p.missed ? plural(+p.missed, 'missed pickup', 'missed pickups') + '. ' : ''}${p.city ? esc(p.city) + (p.country ? ', ' + esc(landName(p.country)) : '') + '. ' : ''}Joined ${ago(p.joined)}${p.seen ? ', last sign-in ' + ago(p.seen) : ''}.</p>
+   <div class="stats mini">${[
+     [p.got30, 'got in 30 days'],
+     [p.got, 'got in total'],
+     [p.thanks, 'thank yous'],
+     [p.blocked_by, 'people blocked them'],
+   ]
+     .map(([n, t]) => `<div class="stat plain"><b>${+n}</b><span>${t}</span></div>`)
+     .join('')}</div>
+   ${group('Items posted', p.items, post('item'))}${group('Needs posted', p.needs, post('need'))}
+   ${group('Items asked for', p.asks, x => `<div class="cityrow"><a href="#/item/${+x.id}" data-act="close" class="cut">${esc(x.title)}</a><span class="small">${esc(x.status)}, ${ago(x.created_at)}</span></div>`)}
+   ${group('Reports about them', p.reports, x => `<div class="pnote"><b>${esc(x.subject || 'Report')}</b><br>${esc(x.reason)}<div class="small">${ago(x.created_at)}${x.outcome ? '. ' + esc(x.outcome) : ''}</div></div>`)}
+   ${group('Messages from the team', p.notices, x => `<div class="pnote">${esc(x.body)}<div class="small">${ago(x.at)}</div></div>`)}
+   ${p.is_admin ? '' : `<div class="actions"><button type="button" class="btn line" id="pm1">Message</button>${p.blocked ? '<button type="button" class="btn soft" id="pm2">Unblock</button>' : '<button type="button" class="btn danger" id="pm2">Block</button>'}</div>`}`);
+  $('#pm1')?.addEventListener('click', () => adminAct('user_warn', p.id, reAdmin));
+  $('#pm2')?.addEventListener('click', () => adminAct(p.blocked ? 'user_unblock' : 'user_block', p.id, reAdmin));
+}
+
+// ---- corrections
+async function adminFix(args, done, after) {
+  try {
+    await run(db.rpc('admin_fix', args));
+    toast(done);
+    after();
+  } catch {}
+}
+function morePost(kind, p, after) {
+  const open = ['available', 'open'].includes(p.status);
+  sheet(`<h2>${esc(p.title)}</h2><div class="menu">
+   <button type="button" id="mp1">${icon('edit')}Correct this post</button>
+   ${open ? `<button type="button" id="mp2">${icon('calendar')}Show for 30 more days</button>` : ''}
+   ${kind === 'item' && p.status === 'reserved' ? `<button type="button" class="danger" id="mp3">${icon('x')}Cancel the handover</button>` : ''}
+   <button type="button" id="mp4">${icon('user')}See the person who posted it</button></div>`);
+  $('#mp1').onclick = () => editPost(kind, p, after);
+  $('#mp2')?.addEventListener('click', () => {
+    dlg.close();
+    adminFix({ act: kind + '_renew', target: String(+p.id) }, 'Showing for 30 more days', after);
+  });
+  $('#mp3')?.addEventListener('click', async () => {
+    const why = await askWhy(
+      'Cancel this handover?',
+      'The chat closes and the item shows to everyone again. Both people are told.',
+      'Cancel handover',
+      true,
+      false,
+      'CANCEL',
+    );
+    if (why !== null)
+      adminFix({ act: 'item_release', target: String(+p.id), reason: why || null }, 'Handover cancelled', after);
+  });
+  $('#mp4').onclick = () => showPerson(p.uid);
+}
+async function editPost(kind, p, after) {
+  await loadCities(p.country || 'PK');
+  sheet(`<h2>Correct this post</h2><p class="sub">Fix a wrong category, city or spelling. The person is told.</p><form id="ep">
+   <label class="f" for="e1">Title</label><input id="e1" required minlength="3" maxlength="80" value="${esc(p.title)}">
+   <label class="f" for="e2">Details</label><textarea id="e2" rows="3" maxlength="800">${esc(p.body || '')}</textarea>
+   <label class="f" for="e3">Category</label><select id="e3">${opts(CATS, p.category)}</select>
+   <label class="f" for="e4">City</label>${cityField('e4', p.city, p.country || 'PK')}
+   <label class="f" for="e5">Area</label><input id="e5" required minlength="2" maxlength="60" value="${esc(p.area)}">
+   <label class="f" for="e6">Reason (optional, the person sees it)</label><input id="e6" maxlength="200">
+   <div class="actions"><button class="btn">Save</button><button type="button" class="btn line" data-act="close">Cancel</button></div></form>`);
+  $('#ep').onsubmit = e => {
+    e.preventDefault();
+    const v = n => $('#e' + n).value.trim();
+    const args = {
+      act: kind + '_edit',
+      target: String(+p.id),
+      title: v(1),
+      body: v(2),
+      category: v(3),
+      city: townName(v(4), p.country || 'PK'),
+      area: v(5),
+      reason: v(6) || null,
+    };
+    adminFix(args, 'Post corrected', () => {
+      dlg.close();
+      after();
+    });
+  };
+}
