@@ -383,7 +383,7 @@ async function adTraffic(el) {
       .replace(/\s+/g, '-')
       .replace(/[^a-z0-9-]/g, '');
     if (!name) return toast('Write a name with English letters');
-    const url = HOME + '?from=' + name;
+    const url = SHARE + '?from=' + name;
     try {
       await navigator.clipboard.writeText(url);
       toast('Link copied: ' + url);

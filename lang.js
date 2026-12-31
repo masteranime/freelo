@@ -13,7 +13,7 @@ try {
       .catch(() => ({}));
 } catch {}
 (() => {
-  const V = '?v=32',
+  const V = '?v=33',
     root = document.documentElement;
   const get = () => {
     try {

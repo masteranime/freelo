@@ -204,7 +204,7 @@ async function item(id) {
   wireAdminBar(() => item(id));
 }
 // a link with its own preview; ?from tells the admin how many people came from shared posts
-const postLink = (kind, id, from = 'share') => `${HOME}${kind}/${+id}?from=${from}`;
+const postLink = (kind, id, from = 'share') => `${SHARE}${kind}/${+id}?from=${from}`;
 function toWhatsApp(text, url) {
   text = window.freeloUrdu?.say(text) || text;
   open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');

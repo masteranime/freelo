@@ -10,7 +10,7 @@ async function useInvite() {
   store.set('freelo-by', '');
   await db.rpc('use_invite', { code });
 }
-const inviteLink = code => HOME + '?by=' + encodeURIComponent(code);
+const inviteLink = code => SHARE + '?by=' + encodeURIComponent(code);
 
 const myPoints = async () => (user ? (await db.rpc('my_points')).data : null);
 const POINT_WHY = {

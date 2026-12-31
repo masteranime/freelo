@@ -8,7 +8,9 @@ const db = supabase.createClient(
   { auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } },
 );
 const HOME = location.origin + '/';
-const APP_VERSION = '?v=32';
+// links people share always use the main address, also when Freelo is opened from the old one
+const SHARE = location.hostname.endsWith('.vercel.app') ? 'https://www.freeloglobal.com/' : HOME;
+const APP_VERSION = '?v=33';
 const VAPID = 'BIOV05DXXLaBaTXE_6cRGKOC7Dq408gVJu7GqERNBraj9peSIoEHIKcg2rpYxXLmhWf834vOcM8c0DaNnUMuu7M';
 
 const AREAS = {
