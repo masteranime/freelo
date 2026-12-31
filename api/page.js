@@ -36,7 +36,8 @@ function words(kind, p) {
     city = clean(p.city, 40);
   if (kind === 'need')
     return {
-      title: `Someone in ${city} needs: ${title}`,
+      // "Need books" reads better as "needs: books"
+      title: `Someone in ${city} needs: ${title.replace(/^(i\s+)?(need|want)(\s+an?)?\s+(?=\S)/i, '')}`,
       about:
         'Do you have one at home that you don\u2019t use? Give it free on Freelo. Your phone number is never shown.',
       image: SITE + 'share-need.jpg',
