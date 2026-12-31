@@ -134,7 +134,7 @@ async function item(id) {
   });
   $('.expand')?.addEventListener('click', () => openAt(shown()));
   $('#share').onclick = async () => {
-    const url = HOME + '#/item/' + i.id,
+    const url = postLink('item', i.id),
       text = `${i.title} is free on Freelo (${placeText(i)})`;
     shareIt('Share this item', text, url);
   };
@@ -202,6 +202,12 @@ async function item(id) {
     location.hash = '#/offers';
   });
   wireAdminBar(() => item(id));
+}
+// a link with its own preview; ?from tells the admin how many people came from shared posts
+const postLink = (kind, id, from = 'share') => `${HOME}${kind}/${+id}?from=${from}`;
+function toWhatsApp(text, url) {
+  text = window.freeloUrdu?.say(text) || text;
+  open('https://wa.me/?text=' + encodeURIComponent(text + ' ' + url), '_blank', 'noopener');
 }
 async function shareIt(title, text, url) {
   text = window.freeloUrdu?.say(text) || text;

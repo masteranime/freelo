@@ -14,7 +14,7 @@ function go() {
         ? 'browse'
         : name === 'need' || name === 'ask'
           ? 'needs'
-          : name === 'offers'
+          : name === 'offers' || name === 'asked'
             ? 'mine'
             : name;
   $$('[data-nav]').forEach(a => {
@@ -35,6 +35,10 @@ function go() {
     mine,
     offers: () => {
       tab = 'needs';
+      mine();
+    },
+    asked: () => {
+      tab = 'getting';
       mine();
     },
     chats,

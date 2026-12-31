@@ -116,6 +116,7 @@ async function need(id) {
   ${mine ? `<div class="status">This is your need. ${open ? 'We will tell you when someone has it.' : ST[n.status] || 'It is hidden because 30 days passed.'}</div>` : open ? '' : `<div class="status no">${ST[n.status] || 'This need has expired.'}</div>`}
   ${!mine && open && sendable(n.category) && isFar(n) ? `<div class="status farnote">${icon('box')}<span>This person is in ${esc(n.city)}. You can still help: give the item to a courier, and they pay the courier.</span></div>` : ''}
   <div class="actionbar">${action}<button class="icon-btn" id="share" type="button" aria-label="Share this need">${icon('share')}</button></div>
+  ${open ? `<div class="pass"><p><b>${mine ? 'Tell more people' : 'Not in your home?'}</b> <span>${mine ? 'Your name is not in the message.' : 'Maybe someone you know has it.'}</span></p><button class="btn line" id="wa" type="button">${icon('chat')}Send to a WhatsApp group</button></div>` : ''}
   <details class="safety"><summary>${icon('shield')}Give safely</summary><ul><li>Give only things that are safe to use, and be honest about any problem.</li><li>Meet in a public place in daylight.</li><li>The item is free. If you both choose delivery, the receiver pays only the courier, when the item arrives. Never send money in advance, and report anyone who asks.</li></ul></details>
   ${mine ? '' : '<button class="linkbtn" id="rep" type="button">Report this need</button>'}
   ${profile?.is_admin ? adminBar('need', n) : ''}</div>`,
@@ -124,12 +125,9 @@ async function need(id) {
   $('#tomine')?.addEventListener('click', () => {
     tab = 'needs';
   });
-  $('#share').onclick = () =>
-    shareIt(
-      'Share this need',
-      `Someone in ${placeText(n)} needs: ${n.title}. Do you have one at home?`,
-      HOME + '#/need/' + n.id,
-    );
+  const askText = `Someone in ${placeText(n)} needs: ${n.title}. Do you have one at home?`;
+  $('#share').onclick = () => shareIt('Share this need', askText, postLink('need', n.id));
+  $('#wa')?.addEventListener('click', () => toWhatsApp(askText, postLink('need', n.id, 'whatsapp')));
   $('#rep')?.addEventListener('click', () => report({ need_id: n.id }, 'need'));
   $('#have')?.addEventListener('click', () => haveIt(n));
   wireAdminBar(() => need(id));

@@ -1,6 +1,12 @@
 {
   "cleanUrls": false,
   "regions": ["bom1"],
+  "functions": { "api/page.js": { "includeFiles": "index.html" } },
+  "rewrites": [
+    { "source": "/need/:id(\\d+)", "destination": "/api/page?kind=need&id=:id" },
+    { "source": "/item/:id(\\d+)", "destination": "/api/page?kind=item&id=:id" },
+    { "source": "/sitemap.xml", "destination": "/api/sitemap" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

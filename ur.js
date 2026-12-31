@@ -3,6 +3,13 @@
    Text written by people (titles, descriptions, chat) is never changed. */
 (() => {
  const D = Object.assign(Object.create(null), {
+"Not in your home?": "آپ کے پاس نہیں ہے؟",
+"Maybe someone you know has it.": "شاید آپ کے کسی جاننے والے کے پاس ہو۔",
+"Tell more people": "مزید لوگوں کو بتائیں",
+"Your name is not in the message.": "پیغام میں آپ کا نام نہیں ہے۔",
+"Send to a WhatsApp group": "واٹس ایپ گروپ میں بھیجیں",
+"Still need one? Ask for it, and we tell you when someone has it.": "اب بھی چاہیے؟ مانگ لیں، جب کسی کے پاس ہوگی ہم بتا دیں گے۔",
+"Ask for one": "یہ چیز مانگیں",
 "Nobody has posted this yet": "یہ چیز ابھی کسی نے نہیں لگائی",
 "Ask for it, and we tell you when someone has it. Your name is not shown.": "اسے مانگیں، جب کسی کے پاس ہوگی ہم بتا دیں گے۔ آپ کا نام نظر نہیں آئے گا۔",
 "Try another category or area.": "کوئی اور قسم یا علاقہ دیکھیں۔",

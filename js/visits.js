@@ -48,7 +48,7 @@ function whereAmI() {
 
 let lastVisit = '';
 async function countVisit(name, id) {
-  const page = { browse: 'home', edit: 'give', offers: 'mine' }[name] || name;
+  const page = { browse: 'home', edit: 'give', offers: 'mine', asked: 'mine' }[name] || name;
   const key = page + '/' + id;
   if (page === 'admin' || profile?.is_admin || key === lastVisit) return;
   lastVisit = key;

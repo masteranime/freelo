@@ -1,4 +1,9 @@
 'use strict';
+// a shared link like /need/12 opens the same page as #/need/12
+{
+  const m = /^\/(need|item)\/(\d+)\/?$/.exec(location.pathname);
+  if (m) history.replaceState(null, '', '/' + location.search + '#/' + m[1] + '/' + m[2]);
+}
 /* language switch: English is the default, Urdu files are fetched only when somebody chooses Urdu */
 // first visit: ask which country this is while the scripts are still loading
 try {
@@ -8,7 +13,7 @@ try {
       .catch(() => ({}));
 } catch {}
 (() => {
-  const V = '?v=31',
+  const V = '?v=32',
     root = document.documentElement;
   const get = () => {
     try {

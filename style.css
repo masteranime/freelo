@@ -3944,3 +3944,24 @@ html[lang='ur'] .l-ur {
 .landsw {
   margin: 16px 0 0;
 }
+
+/* need page: pass it on to people who may have it */
+.pass {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  margin: 16px 0;
+  padding: 14px 0;
+  border-block: 1px solid var(--line);
+}
+.pass p {
+  margin: 0;
+}
+.pass b {
+  display: block;
+}
+.stilln {
+  margin: 8px 0 0;
+}

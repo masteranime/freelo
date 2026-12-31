@@ -174,6 +174,9 @@ async function mine() {
         '<a class="btn" href="#/ask">Ask for something</a>',
       );
   } else {
+    // someone else got it: help this person ask for the same thing
+    const lost = r =>
+      !!r.items?.title && r.status !== 'accepted' && (r.status !== 'pending' || r.items.status === 'reserved');
     const reqs = await run(
       db
         .from('requests')
@@ -188,7 +191,8 @@ async function mine() {
           const src = photoUrl(r.items?.photos?.[0]);
           return `<div class="row">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${icon(r.items?.category)}</span>`}
    <div class="grow"><a class="title" href="#/item/${+r.item_id}">${esc(r.items?.title || 'Item')}</a><div class="small">${icon('pin')} ${esc(r.items?.area || '')}</div><div style="margin-top:4px">${r.status === 'pending' && r.items?.status === 'reserved' ? '<span class="pill wait">Reserved for someone else</span>' : PILL[r.status] || ''}</div>
-    <div class="acts">${r.status === 'accepted' ? `<a class="btn sm" href="#/chat/${+r.id}">${icon('chat')}Open chat</a>` : ''}${r.status === 'pending' ? `<button type="button" class="linkbtn" data-cancel="${+r.id}">Cancel request</button>` : ''}</div></div></div>`;
+    ${lost(r) ? '<p class="small stilln">Still need one? Ask for it, and we tell you when someone has it.</p>' : ''}
+    <div class="acts">${r.status === 'accepted' ? `<a class="btn sm" href="#/chat/${+r.id}">${icon('chat')}Open chat</a>` : ''}${lost(r) ? `<button type="button" class="btn sm" data-want="${esc(r.items.title)}">Ask for one</button>` : ''}${r.status === 'pending' ? `<button type="button" class="linkbtn" data-cancel="${+r.id}">Cancel request</button>` : ''}</div></div></div>`;
         })
         .join('') ||
       emptyState(
@@ -197,6 +201,13 @@ async function mine() {
         '<a class="btn" href="#/">Browse free items</a>',
       );
   }
+  $$('[data-want]', el).forEach(
+    b =>
+      (b.onclick = () => {
+        keepAsk(b.dataset.want);
+        location.hash = '#/ask';
+      }),
+  );
   const again = () => {
     mine.keep = true;
     mine();
