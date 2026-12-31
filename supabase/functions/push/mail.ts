@@ -3,7 +3,7 @@ export type Kind = 'chosen' | 'offer' | 'yes' | 'reserved' | 'remind_giver' | 'r
 export type Job = { from?: string; email: string; kind: Kind; title: string; request: number; pk?: boolean; faith?: boolean };
 type Text = { head: string; line: string; safe?: 'giver' | 'taker'; next?: string; button?: string; share?: boolean; urdu: string };
 
-const HOME = 'https://freelo-rho.vercel.app/';
+const HOME = 'https://www.freeloglobal.com/';
 const MEET = 'Meet in a public place, in daylight, and take someone with you.';
 const SAFE = {
   taker: [MEET, 'Check the item before you take it.', 'Keep your home address and bank details private.', '<b>Want delivery?</b> You pay only the courier, when the item arrives. Never send money in advance.'],

@@ -4,7 +4,7 @@ Neighbours give away things they no longer use, for free. It started in Pakistan
 
 City lists in `/geo` come from GeoNames (geonames.org, CC BY 4.0). Country settings are in `js/world.js`.
 
-Live: https://freelo-rho.vercel.app
+Live: https://www.freeloglobal.com (https://freelo-rho.vercel.app stays open too)
 
 ## How it is built
 
