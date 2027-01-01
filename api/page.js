@@ -19,7 +19,7 @@ const clean = (s, max) => {
   const t = String(s || '')
     .replace(/[\u0000-\u001f\u007f\s]+/g, ' ')
     .replace(/\S+@\S+|https?:\/\/\S+|www\.\S+/gi, '')
-    .replace(/\+?\d[\d\s-]{7,}\d/g, '')
+    .replace(/\+?\d[\d\s-]{7,}\d|\[number hidden\]/g, '')
     .trim();
   return t.length > max ? t.slice(0, max - 1).trim() + '\u2026' : t;
 };

@@ -23,7 +23,7 @@ const trustHtml = (c, who) => {
   return bits.join(', ');
 };
 const ITEM_COLS =
-  'id,title,description,category,condition,country,city,area,photos,status,created_at,expires_at,hidden,hidden_note,behalf';
+  'id,title,description,category,condition,country,city,area,photos,status,created_at,expires_at,hidden,hidden_note,behalf,rider';
 async function item(id) {
   view(
     '<div class="item"><div class="gal"><div class="skel" style="aspect-ratio:1/1;border-radius:0"></div></div></div>',
@@ -88,8 +88,9 @@ async function item(id) {
    <div class="where"><span>${icon('pin')}${esc(placeText(i))}</span><span>${icon('clock')}${ago(i.created_at)}</span></div>
    <div class="facts"><div class="fact">${icon(i.category)}<div><small>Category</small><b>${esc(i.category)}</b></div></div><div class="fact">${icon('star')}<div><small>Condition</small><b>${esc(i.condition)}</b></div></div></div>
    ${i.behalf ? `<p class="small behalf">${icon('user')}Posted for someone who does not use Freelo.</p>` : ''}
+   ${i.rider && i.status === 'available' ? `<p class="small behalf">${icon('box')}${i.country === 'PK' ? 'Bykea pickup is fine.' : 'Courier pickup is fine.'} The receiver pays the rider.</p>` : ''}
    <h2 class="t-sec" style="margin:16px 0 0">Description</h2>
-   ${i.description ? `<p class="desc">${esc(i.description)}</p>` : `<p class="desc sub">${mine ? 'You did not add a description. Tap Edit to tell people what is good and what is not.' : 'The giver did not add a description. If you are chosen, ask in the chat before you travel.'}</p>`}
+   ${i.description ? `<p class="desc">${postText(i.description)}</p>` : `<p class="desc sub">${mine ? 'You did not add a description. Tap Edit to tell people what is good and what is not.' : 'The giver did not add a description. If you are chosen, ask in the chat before you travel.'}</p>`}
    ${giver && !mine ? `<div class="trust"><span class="badge">${icon(giver.google ? 'verified' : 'user')}</span><div><div class="t1">About the giver</div><div class="t2">${trustHtml(giver, 'giver')}</div></div></div>` : ''}
    ${status}
    ${far ? `<div class="status farnote">${icon('box')}<span>This is in ${esc(i.city)}, far from you. You can ask for it by courier and pay only the courier.</span></div>` : ''}
@@ -150,6 +151,7 @@ async function item(id) {
    <p class="status" id="cost">Asking uses 1 point. It comes back if you are not chosen.</p>
    <div class="actions"><button class="btn wide">Send request</button></div></form>`);
     askCost();
+    numberHint($('#note'), 'We will hide your number. If you are chosen, you can share it in the chat.');
     let how = far ? '' : 'meet';
     $$('#how button').forEach(
       b =>
@@ -170,7 +172,8 @@ async function item(id) {
     $('#rf').onsubmit = async e => {
       e.preventDefault();
       if (!how) return toast('Please choose how you will get it');
-      const b = $('.actions button', e.target);
+      const b = $('.actions button', e.target),
+        number = hasNumber($('#note').value);
       b.disabled = true;
       try {
         await run(
@@ -181,7 +184,8 @@ async function item(id) {
         dlg.close();
         toast('Request sent. If you are chosen, we email you too. Please check Spam.');
         celebrate();
-        askAlerts();
+        if (number) teamNotices();
+        else askAlerts();
         item(id);
       } catch {
         b.disabled = false;

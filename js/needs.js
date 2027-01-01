@@ -2,7 +2,7 @@
 'use strict';
 const needFilters = { cat: '', q: '', page: 0 };
 function needRow(n) {
-  return `<a class="row need" href="#/need/${+n.id}"><span class="thumb">${icon(n.category)}</span><div class="grow"><b class="title">${esc(n.title)}</b>${n.details ? `<p class="snip">${esc(n.details)}</p>` : ''}<div class="small">${icon('pin')} ${esc(placeText(n))}, ${ago(n.created_at)}</div></div>${icon('next')}</a>`;
+  return `<a class="row need" href="#/need/${+n.id}"><span class="thumb">${icon(n.category)}</span><div class="grow"><b class="title">${esc(n.title)}</b>${n.details ? `<p class="snip">${postText(n.details)}</p>` : ''}<div class="small">${icon('pin')} ${esc(placeText(n))}, ${ago(n.created_at)}</div>${byLabel(n)}</div>${icon('next')}</a>`;
 }
 function needs() {
   view(`<div class="needtop"><div><h1 class="t-page">Needed in ${esc(city || landThe())}</h1><p class="sub">Neighbours are asking for these. If you have one at home, you can make their day.</p></div>
@@ -110,8 +110,9 @@ async function need(id) {
   view(
     `<div class="form needpage"><a class="linkbtn backlink" href="#/needs">${icon('back')}All needs</a>
   <div class="needhead"><span class="ci">${icon(n.category)}</span><div><div class="small">Someone needs</div><h1>${esc(n.title)}</h1></div></div>
-  <div class="where"><span>${icon('pin')}${esc(placeText(n))}</span><span>${icon('clock')}${ago(n.created_at)}</span><span>${icon('tag')}${esc(n.category)}</span></div>
-  ${n.details ? `<h2 class="t-sec" style="margin:16px 0 0">Details</h2><p class="desc">${esc(n.details)}</p>` : ''}
+  <div class="where"><span>${icon('pin')}${esc(placeText(n))}</span><span>${icon('clock')}${ago(n.created_at)}</span><span>${icon('tag')}${esc(n.category)}</span>${open ? byLabel(n) : ''}</div>
+  ${n.details ? `<h2 class="t-sec" style="margin:16px 0 0">Details</h2><p class="desc">${postText(n.details)}</p>` : ''}
+  ${n.pickup && open ? `<p class="small behalf">${icon('box')}Can collect it, or pay for delivery.</p>` : ''}
   ${card && !mine ? `<div class="trust"><span class="badge">${icon(card.google ? 'verified' : 'user')}</span><div><div class="t1">About this person</div><div class="t2">${trustHtml(card, 'asker')}</div></div></div>` : ''}
   ${mine ? `<div class="status">This is your need. ${open ? 'We will tell you when someone has it.' : ST[n.status] || 'It is hidden because 30 days passed.'}</div>` : open ? '' : `<div class="status no">${ST[n.status] || 'This need has expired.'}</div>`}
   ${!mine && open && sendable(n.category) && isFar(n) ? `<div class="status farnote">${icon('box')}<span>This person is in ${esc(n.city)}. You can still help: give the item to a courier, and they pay the courier.</span></div>` : ''}
@@ -206,6 +207,8 @@ async function ask(id) {
         country: old.country,
         city: old.city,
         area: old.area,
+        by: old.need_by || '',
+        pickup: !!old.pickup,
       }
     : {
         title: draft?.title || '',
@@ -214,6 +217,8 @@ async function ask(id) {
         country: homeLand(),
         city: homeCity(homeLand()),
         area: '',
+        by: '',
+        pickup: false,
       };
   await loadCities(f.country);
   const paint = keep => {
@@ -222,11 +227,13 @@ async function ask(id) {
     view(
       `<div class="form"><h1 class="t-page">${old ? 'Edit your need' : 'What do you need?'}</h1><p class="sub">Your name is not shown. You don't have to say why you need it.</p>
    <label class="f" for="t">I need</label><input id="t" maxlength="80" placeholder="For example: room heater" value="${esc(f.title)}">
-   <label class="f" for="d">Details (optional)</label><textarea id="d" rows="3" maxlength="800" placeholder="Size, type, or when you need it. Do not write your home address or phone number.">${esc(f.desc)}</textarea>
+   <label class="f" for="d">Details (optional)</label><textarea id="d" rows="3" maxlength="800" placeholder="For example: size 10, blue or black">${esc(f.desc)}</textarea><p class="small" id="dh" style="margin:6px 0 0">${ASK_HINT[f.cat] || 'Write the size, type or colour.'}</p><p class="small" style="margin:2px 0 0">Everyone can read this. Do not write private problems, your address or your number.</p>
    <label class="f">Category</label><div class="catgrid" id="cg">${CATS.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${f.cat === c}">${icon(c)}${esc(c)}</button>`).join('')}</div>
    ${old ? '' : landSwitch(f)}<label class="f" for="ci">City</label>${cityField('ci', f.city, f.country)}
    <label class="f" for="a">Area or sector</label>${list.length ? `<select id="a"><option value="">Choose your area</option>${opts(list, other ? '' : f.area)}<option value="__other"${other ? ' selected' : ''}>Other area</option></select>` : ''}
    <input id="ao" maxlength="60" placeholder="Type your area" value="${esc(other || !list.length ? f.area : '')}"${list.length && !other ? ' hidden' : ''} style="margin-top:8px" aria-label="Your area">
+   <label class="f" for="by">I need it before (optional)</label><input id="by" type="date" min="${isoDay(0)}" max="${isoDay(180)}" value="${esc(f.by)}">
+   <label class="check"><input type="checkbox" id="pk"${f.pickup ? ' checked' : ''}> ${f.country === 'PK' ? 'I can collect it, or pay for Bykea.' : 'I can collect it, or pay for delivery.'}</label>
    <div class="note"><b>Please remember:</b> ask for things, not money. No medicines, weapons, SIMs or documents. You can have 5 open needs at one time.</div></div>
    <div class="footbar"><div class="in"><a class="btn line" href="${old ? '#/mine' : '#/needs'}">Cancel</a><button class="btn" id="nx" type="button">${old ? 'Save changes' : 'Ask neighbours'}</button></div></div>`,
       { bar: true, keepScroll: keep },
@@ -234,10 +241,14 @@ async function ask(id) {
     if (!old) wireLandSwitch(f, paint);
     $('#t').oninput = e => (f.title = e.target.value);
     $('#d').oninput = e => (f.desc = e.target.value);
+    numberHint($('#d'), 'We will hide your number. You can share it in the chat when someone has it.');
+    $('#by').onchange = e => (f.by = e.target.value);
+    $('#pk').onchange = e => (f.pickup = e.target.checked);
     $$('#cg button').forEach(
       b =>
         (b.onclick = () => {
           f.cat = b.dataset.c;
+          $('#dh').textContent = ASK_HINT[f.cat] || 'Write the size, type or colour.';
           $$('#cg button').forEach(x => x.setAttribute('aria-pressed', x === b));
         }),
     );
@@ -274,6 +285,8 @@ async function ask(id) {
         city: f.city,
         area: f.area.slice(0, 60),
         ...spotRow(f.city, f.country),
+        need_by: f.by || null,
+        pickup: f.pickup,
       };
       try {
         if (old) {
@@ -290,7 +303,8 @@ async function ask(id) {
           if (el) el.innerHTML = matchBox(m.for_me.filter(x => +x.need === +r.id).slice(0, 3), true);
         });
         celebrate();
-        askAlerts();
+        if (hasNumber(title + ' ' + f.desc + ' ' + f.area)) teamNotices();
+        else askAlerts();
       } catch {
         b.disabled = false;
       }

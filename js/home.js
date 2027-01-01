@@ -213,7 +213,7 @@ const inCity = q => (city ? inLand(q).eq('city', city) : inLand(q));
 const asksHtml = cards =>
   `<div class="askhead"><div><h2>People are asking for</h2><p>Do you have one of these at home?</p></div><a href="#/needs">See all</a></div><div class="askrow">${cards}</div>`;
 async function homeNeeds() {
-  const cols = 'id,title,category,city,area,created_at',
+  const cols = 'id,title,category,city,area,created_at,need_by',
     base = () =>
       db
         .from('needs')
@@ -231,7 +231,7 @@ async function homeNeeds() {
     data
       .map(
         n =>
-          `<a class="askcard" href="#/need/${+n.id}"><span class="ci">${icon(n.category)}</span><b class="title">${esc(n.title)}</b><small class="ameta">${esc(n.area)}, ${esc(n.city)}</small><span class="have">I have this</span></a>`,
+          `<a class="askcard" href="#/need/${+n.id}"><span class="ci">${icon(n.category)}</span><b class="title">${esc(n.title)}</b><small class="ameta">${esc(n.area)}, ${esc(n.city)}</small>${byLabel(n)}<span class="have">I have this</span></a>`,
       )
       .join(''),
   );

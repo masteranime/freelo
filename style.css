@@ -3965,3 +3965,43 @@ html[lang='ur'] .l-ur {
 .stilln {
   margin: 8px 0 0;
 }
+
+/* a phone number that Freelo hid */
+.hidnum {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.hidnum i {
+  font-style: normal;
+  filter: blur(4px);
+  user-select: none;
+}
+.hidnum b {
+  font-size: 0.8em;
+  font-weight: 600;
+  color: var(--soft);
+}
+.numhint {
+  margin: 6px 0 0;
+  font-weight: 600;
+  color: var(--green);
+}
+.numhint:empty {
+  display: none;
+}
+/* the day a need ends */
+.by {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+}
+.by.soon {
+  font-weight: 700;
+  color: #8a4b08;
+}
+.askcard .by {
+  margin-bottom: 8px;
+}

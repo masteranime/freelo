@@ -15,7 +15,7 @@ async function squash(file) {
   }
   throw new Error('Photo is too big, try another one');
 }
-const NEED_COLS = 'id,title,details,category,country,city,area,status,created_at,expires_at';
+const NEED_COLS = 'id,title,details,category,country,city,area,status,created_at,expires_at,need_by,pickup';
 async function give(needId) {
   if (!needId || !user) return giveForm(null);
   const { data: n } = await db.from('needs').select(NEED_COLS).eq('id', needId).maybeSingle();
@@ -76,6 +76,7 @@ function giveForm(old, need = null) {
         city: old.city,
         area: old.area,
         behalf: !!old.behalf,
+        rider: !!old.rider,
       }
     : {
         photos: [],
@@ -87,6 +88,7 @@ function giveForm(old, need = null) {
         city: need && (need.country !== 'PK' || AREAS[need.city]) ? need.city : homeCity(need?.country || homeLand()),
         area: '',
         behalf: false,
+        rider: false,
       };
   const removed = [];
   let step = 0,
@@ -134,7 +136,7 @@ function giveForm(old, need = null) {
     <label class="f" for="d">Description</label><p class="small" style="margin:0 0 6px">Tell people what it is, what is good about it, and any problem it has.</p>
     <textarea id="d" rows="5" maxlength="800" placeholder="For example: Gas heater, 2 years old. Heats one room well. The handle is broken but it is safe to use.">${esc(f.desc)}</textarea>
     <div class="chips" id="dc">${['What is good', 'Any problem', 'Age and size', 'Pickup time'].map(x => `<button type="button">${icon('plus')}${x}</button>`).join('')}<span class="small" id="dn">${f.desc.length}/800</span></div>
-    <p class="small" style="margin:6px 0 0">Do not write your home address or phone number.</p>
+    <p class="small" style="margin:6px 0 0">Do not write your home address or phone number. You share them in the chat, only with the person you choose.</p>
     <label class="f">Category</label><div class="catgrid" id="cg">${CATS.map(c => `<button type="button" data-c="${esc(c)}" aria-pressed="${f.cat === c}">${icon(c)}${esc(c)}</button>`).join('')}</div>
     <label class="f">Condition</label><div class="seg" id="cond">${CONDS.map(x => `<button type="button" data-k="${x}" aria-pressed="${x === f.cond}">${x}</button>`).join('')}</div>
     <div class="note"><b>Not allowed:</b> medicines, drugs, tobacco, alcohol, weapons, fireworks, ID cards, SIMs, bank cards, stolen or fake items, wild animals. Posts asking for money are removed.</div>`;
@@ -157,6 +159,7 @@ function giveForm(old, need = null) {
         f.desc = e.target.value;
         $('#dn').textContent = f.desc.length + '/800';
       };
+      numberHint($('#d'), 'We will hide your number. You can share it in the chat after you choose someone.');
       $$('#dc button').forEach(
         b =>
           (b.onclick = () => {
@@ -187,9 +190,11 @@ function giveForm(old, need = null) {
       .replace(/<span class="noimg">.*?<\/span>/, f.photos[0] ? `<img alt="" src="${esc(f.photos[0].url)}">` : '$&')
       .replace('<a class="card" href="#/item/0">', '<div class="card" aria-hidden="true">')
       .replace(/<\/a>$/, '</div>')}</div>
+    <label class="check"><input type="checkbox" id="rd"${f.rider ? ' checked' : ''}> ${f.country === 'PK' ? 'Bykea pickup is fine.' : 'Courier pickup is fine.'} The receiver pays the rider.</label>
     <label class="check"><input type="checkbox" id="bh"${f.behalf ? ' checked' : ''}> I am posting for someone who does not use Freelo, like a parent or a neighbour. They agreed.</label>
     <label class="check"><input type="checkbox" id="ok"${old ? ' checked' : ''}> This item is mine or theirs, it is legal and safe, and I am giving it free with no conditions.</label>`;
       if (!old && !need) wireLandSwitch(f, paint);
+      $('#rd').onchange = e => (f.rider = e.target.checked);
       $('#bh').onchange = e => (f.behalf = e.target.checked);
       if (f.country !== 'PK') $('#ci').oninput = e => (f.city = e.target.value);
       else
@@ -265,6 +270,7 @@ function giveForm(old, need = null) {
         ...spotRow(f.city, f.country),
         photos: paths,
         behalf: f.behalf,
+        rider: f.rider,
       };
       if (old) {
         await run(db.from('items').update(row).eq('id', old.id));
@@ -278,7 +284,7 @@ function giveForm(old, need = null) {
           if (!error) return offerSent(row.title);
           toast(nice(error.message) + ' Your item is posted for everyone instead.');
         }
-        posted(r.id, row.title);
+        posted(r.id, row.title, hasNumber([f.title, f.desc, f.area].join(' ')));
       }
     } catch {
       b.disabled = false;
@@ -341,10 +347,11 @@ function wireOffers(el, after) {
       }),
   );
 }
-function posted(id, title) {
+function posted(id, title, number) {
   view(`<div class="success"><svg class="flybox" viewBox="0 0 240 200" aria-hidden="true">${ART().replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
   <h1>Your item is live</h1><p class="sub">${esc(title)} is now showing to neighbours in ${esc(city)}. We will tell you when someone asks for it.</p>
   <div class="actions" style="justify-content:center"><a class="btn" href="#/item/${+id}">View your post</a><a class="btn line" href="#/give">Give another</a></div></div>`);
   celebrate();
-  askAlerts();
+  if (number) teamNotices();
+  else askAlerts();
 }

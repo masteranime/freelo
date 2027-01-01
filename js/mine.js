@@ -70,7 +70,7 @@ async function mine() {
              chosen ? r.name || 'Neighbour' : r.status === 'offered' ? 'A neighbour who needs this' : 'Neighbour ' + no,
            );
          return `<div class="ask"><span class="avatar" style="width:36px;height:36px;cursor:default">${chosen ? avatarHtml(r.name, r.avatar) : icon('user')}</span><div class="grow"><div class="who">${name} <span class="small">${r.status === 'offered' ? 'offered' : 'asked'} ${ago(r.created_at)}</span></div>
-      ${r.card ? `<div class="trustline">${icon(r.card.google ? 'verified' : 'user')}<span>${trustHtml(r.card, 'asker')}</span></div>` : ''}${r.courier ? `<div class="far">${icon('box')}<span>${r.to ? `By courier to ${esc(r.to)}. They pay the courier.` : 'By courier. They pay the courier.'}</span></div>` : ''}${r.note ? `<div class="msg">${esc(r.note)}</div>` : ''}
+      ${r.card ? `<div class="trustline">${icon(r.card.google ? 'verified' : 'user')}<span>${trustHtml(r.card, 'asker')}</span></div>` : ''}${r.courier ? `<div class="far">${icon('box')}<span>${r.to ? `By courier to ${esc(r.to)}. They pay the courier.` : 'By courier. They pay the courier.'}</span></div>` : ''}${r.note ? `<div class="msg">${postText(r.note)}</div>` : ''}
       <div class="acts">${r.status === 'accepted' ? `<a class="btn sm" href="#/chat/${+r.id}">${icon('chat')}Open chat</a><button type="button" class="linkbtn" data-stop="${+r.id}">Cancel handover</button>` : r.status === 'offered' ? `<button type="button" class="linkbtn" data-cancel="${+r.id}">Take back my offer</button>` : i.status === 'available' ? `<button type="button" class="btn sm" data-acc="${+r.id}" data-name="${name}"${r.courier ? ' data-courier' : ''}>Give to ${name}</button><button type="button" class="linkbtn" data-dec="${+r.id}">Not this time</button>` : ''}</div></div></div>`;
        })
        .join('')}
@@ -161,7 +161,7 @@ async function mine() {
     ${(n.offers || [])
       .map(o => {
         const src = photoUrl(o.photo);
-        return `<div class="offer"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${icon(o.category)}</span>`}<div class="grow"><div class="small">Someone can give you</div><a class="title" href="#/item/${+o.item_id}">${esc(o.title)}</a><div class="small">${esc(o.condition)}, ${esc(o.area)}${o.courier ? ', ' + esc(o.city) : ''}</div></div></div>${o.courier ? `<div class="far">${icon('box')}<span>It comes by courier. You pay only the courier, when it arrives.</span></div>` : ''}${o.description ? `<p class="snip">${esc(o.description)}</p>` : ''}
+        return `<div class="offer"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${icon(o.category)}</span>`}<div class="grow"><div class="small">Someone can give you</div><a class="title" href="#/item/${+o.item_id}">${esc(o.title)}</a><div class="small">${esc(o.condition)}, ${esc(o.area)}${o.courier ? ', ' + esc(o.city) : ''}</div></div></div>${o.courier ? `<div class="far">${icon('box')}<span>It comes by courier. You pay only the courier, when it arrives.</span></div>` : ''}${o.description ? `<p class="snip">${postText(o.description)}</p>` : ''}
      <div class="trustline">${icon(o.card?.google ? 'verified' : 'user')}<span>${trustHtml(o.card, 'giver')}</span></div><div class="acts"><button type="button" class="btn sm" data-yes="${+o.id}"${o.courier ? ' data-courier' : ''}>Yes, I want it</button><button type="button" class="btn sm line" data-no="${+o.id}">No, thank you</button></div></div>`;
       })
       .join('')}
