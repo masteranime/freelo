@@ -10,7 +10,7 @@ const db = supabase.createClient(
 const HOME = location.origin + '/';
 // links people share always use the main address, also when Freelo is opened from the old one
 const SHARE = location.hostname.endsWith('.vercel.app') ? 'https://www.freeloglobal.com/' : HOME;
-const APP_VERSION = '?v=34';
+const APP_VERSION = '?v=35';
 const VAPID = 'BIOV05DXXLaBaTXE_6cRGKOC7Dq408gVJu7GqERNBraj9peSIoEHIKcg2rpYxXLmhWf834vOcM8c0DaNnUMuu7M';
 
 const AREAS = {

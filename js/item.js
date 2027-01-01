@@ -11,19 +11,20 @@ const trustHtml = (c, who) => {
   if (!c) return '';
   const bits = [`Joined ${esc(c.since)}`];
   if (who === 'giver') {
-    bits.push(+c.given ? plural(+c.given, 'item given', 'items given') : 'first post');
+    bits.push(+c.given ? plural(+c.given, 'item given', 'items given') : 'new giver');
     if (+c.thanks) bits.push(plural(+c.thanks, 'thank you received', 'thank yous received'));
   } else {
     if (+c.given) bits.push(plural(+c.given, 'item given', 'items given'));
     bits.push(+c.received ? `received ${+c.received} before` : 'first request');
     if (+c.thanked) bits.push(`said thanks ${plural(+c.thanked, 'time', 'times')}`);
   }
+  if (+c.score) bits.push(`Kindness score ${+c.score}`);
   if (+c.missed > 1) bits.push(`missed ${+c.missed} pickups`);
   if (c.google) bits.push('signed in with Google');
   return bits.join(', ');
 };
 const ITEM_COLS =
-  'id,title,description,category,condition,country,city,area,photos,status,created_at,expires_at,hidden,hidden_note,behalf,rider';
+  'id,title,description,category,condition,country,city,area,photos,status,created_at,expires_at,hidden,hidden_note,behalf,rider,big,checked';
 async function item(id) {
   view(
     '<div class="item"><div class="gal"><div class="skel" style="aspect-ratio:1/1;border-radius:0"></div></div></div>',
@@ -84,14 +85,14 @@ async function item(id) {
    ${pics.length ? `<button class="expand" type="button" aria-label="See the full photo">${icon('expand')}</button>` : ''}
    <button class="icon-btn back" type="button" id="bk" aria-label="Back">${icon('back')}</button></div>
   <div>
-   <h1>${esc(i.title)}</h1>
+   ${itemTag(i, mine)}<h1>${esc(i.title)}</h1>
    <div class="where"><span>${icon('pin')}${esc(placeText(i))}</span><span>${icon('clock')}${ago(i.created_at)}</span></div>
    <div class="facts"><div class="fact">${icon(i.category)}<div><small>Category</small><b>${esc(i.category)}</b></div></div><div class="fact">${icon('star')}<div><small>Condition</small><b>${esc(i.condition)}</b></div></div></div>
    ${i.behalf ? `<p class="small behalf">${icon('user')}Posted for someone who does not use Freelo.</p>` : ''}
    ${i.rider && i.status === 'available' ? `<p class="small behalf">${icon('box')}${i.country === 'PK' ? 'Bykea pickup is fine.' : 'Courier pickup is fine.'} The receiver pays the rider.</p>` : ''}
    <h2 class="t-sec" style="margin:16px 0 0">Description</h2>
    ${i.description ? `<p class="desc">${postText(i.description)}</p>` : `<p class="desc sub">${mine ? 'You did not add a description. Tap Edit to tell people what is good and what is not.' : 'The giver did not add a description. If you are chosen, ask in the chat before you travel.'}</p>`}
-   ${giver && !mine ? `<div class="trust"><span class="badge">${icon(giver.google ? 'verified' : 'user')}</span><div><div class="t1">About the giver</div><div class="t2">${trustHtml(giver, 'giver')}</div></div></div>` : ''}
+   ${giver && !mine ? `<div class="trust"><span class="badge">${icon(giver.google ? 'verified' : 'user')}</span><div><div class="t1">About the giver${kindBadge(giver)}</div><div class="t2">${trustHtml(giver, 'giver')}</div></div></div>` : ''}
    ${status}
    ${far ? `<div class="status farnote">${icon('box')}<span>This is in ${esc(i.city)}, far from you. You can ask for it by courier and pay only the courier.</span></div>` : ''}
    <div class="actionbar">${action}${shareBtn}</div>

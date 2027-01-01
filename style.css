@@ -4005,3 +4005,97 @@ html[lang='ur'] .l-ur {
 .askcard .by {
   margin-bottom: 8px;
 }
+/* expensive things: a calm tag about the item, never about the person */
+.bigtag {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 14px;
+  padding: 11px 14px;
+  border-radius: var(--r-s);
+  background: var(--sand);
+  color: #5b4609;
+  font-size: 0.9rem;
+  text-align: start;
+}
+.bigtag.ok {
+  background: var(--tint);
+  color: var(--green);
+}
+.bigtag svg.i {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+}
+.bigtag b,
+.bigtag span,
+.bigtag a {
+  display: block;
+}
+.bigtag a {
+  margin-top: 4px;
+  padding: 4px 0;
+  font-weight: 600;
+  color: var(--green);
+}
+.form #bw .bigtag {
+  margin: 10px 0 0;
+}
+.vtag {
+  position: absolute;
+  inset-inline-start: 8px;
+  bottom: 8px;
+  background: var(--sand);
+  color: #5b4609;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 5px;
+  padding: 4px 7px 2px;
+}
+.wish {
+  display: inline-block;
+  margin: 0 0 3px;
+  background: var(--sand);
+  color: #5b4609;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 5px;
+  padding: 3px 7px 1px;
+}
+.kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 8px;
+  color: var(--green);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.kind svg.i {
+  width: 14px;
+  height: 14px;
+}
+.kindcard .pbig b {
+  font-size: 2.4rem;
+}
+.msgrow .btn {
+  white-space: normal;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.msgrow:empty {
+  display: none;
+}
+.sentmsgs {
+  margin-top: 8px;
+  font-size: 0.88rem;
+}
+.sentmsgs summary {
+  cursor: pointer;
+  padding: 6px 0;
+  font-weight: 600;
+}
+.menu.msgs button {
+  font-size: 0.9rem;
+}

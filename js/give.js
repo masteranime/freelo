@@ -15,7 +15,7 @@ async function squash(file) {
   }
   throw new Error('Photo is too big, try another one');
 }
-const NEED_COLS = 'id,title,details,category,country,city,area,status,created_at,expires_at,need_by,pickup';
+const NEED_COLS = 'id,title,details,category,country,city,area,status,created_at,expires_at,need_by,pickup,big';
 async function give(needId) {
   if (!needId || !user) return giveForm(null);
   const { data: n } = await db.from('needs').select(NEED_COLS).eq('id', needId).maybeSingle();
@@ -132,7 +132,7 @@ function giveForm(old, need = null) {
     }
     if (step === 1) {
       s.innerHTML = `<h1 class="t-page">About the item</h1>
-    <label class="f" for="t">What are you giving?</label><input id="t" maxlength="80" placeholder="For example: wooden study table" value="${esc(f.title)}">
+    <label class="f" for="t">What are you giving?</label><input id="t" maxlength="80" placeholder="For example: wooden study table" value="${esc(f.title)}"><div id="bw"></div>
     <label class="f" for="d">Description</label><p class="small" style="margin:0 0 6px">Tell people what it is, what is good about it, and any problem it has.</p>
     <textarea id="d" rows="5" maxlength="800" placeholder="For example: Gas heater, 2 years old. Heats one room well. The handle is broken but it is safe to use.">${esc(f.desc)}</textarea>
     <div class="chips" id="dc">${['What is good', 'Any problem', 'Age and size', 'Pickup time'].map(x => `<button type="button">${icon('plus')}${x}</button>`).join('')}<span class="small" id="dn">${f.desc.length}/800</span></div>
@@ -155,6 +155,15 @@ function giveForm(old, need = null) {
           }),
       );
       $('#t').oninput = e => (f.title = e.target.value);
+      watchBig(
+        $('#t'),
+        $('#bw'),
+        tagBox(
+          false,
+          'Wow, this is a big gift!',
+          'Tip: one photo of it next to a paper with today\u2019s date helps people trust your post. You can add it now or later.',
+        ),
+      );
       $('#d').oninput = e => {
         f.desc = e.target.value;
         $('#dn').textContent = f.desc.length + '/800';
@@ -278,13 +287,13 @@ function giveForm(old, need = null) {
         toast('Changes saved');
         location.hash = '#/item/' + old.id;
       } else {
-        const r = await run(db.from('items').insert(row).select('id').single());
+        const r = await run(db.from('items').insert(row).select('id,big').single());
         if (need) {
           const { error } = await db.rpc('offer_need', { n: need.id, i: r.id });
           if (!error) return offerSent(row.title);
           toast(nice(error.message) + ' Your item is posted for everyone instead.');
         }
-        posted(r.id, row.title, hasNumber([f.title, f.desc, f.area].join(' ')));
+        posted(r, row.title, hasNumber([f.title, f.desc, f.area].join(' ')));
       }
     } catch {
       b.disabled = false;
@@ -347,10 +356,11 @@ function wireOffers(el, after) {
       }),
   );
 }
-function posted(id, title, number) {
+function posted(r, title, number) {
   view(`<div class="success"><svg class="flybox" viewBox="0 0 240 200" aria-hidden="true">${ART().replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>
   <h1>Your item is live</h1><p class="sub">${esc(title)} is now showing to neighbours in ${esc(city)}. We will tell you when someone asks for it.</p>
-  <div class="actions" style="justify-content:center"><a class="btn" href="#/item/${+id}">View your post</a><a class="btn line" href="#/give">Give another</a></div></div>`);
+  ${itemTag({ id: r.id, big: r.big, status: 'available' }, true)}
+  <div class="actions" style="justify-content:center"><a class="btn" href="#/item/${+r.id}">View your post</a><a class="btn line" href="#/give">Give another</a></div></div>`);
   celebrate();
   if (number) teamNotices();
   else askAlerts();

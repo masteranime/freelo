@@ -45,6 +45,7 @@ async function points() {
   <div class="pbig"><b>${+p.balance}</b><span>${+p.balance === 1 ? 'point' : 'points'}</span></div>
   <p class="sub">Give things and get points. Use a point to ask for something. Points can not be bought or sold.</p>
   ${+p.balance < 1 ? `<div class="status">${p.free_at ? `Your next free point is ready on ${esc(new Date(p.free_at).toLocaleDateString())}.` : 'Your free weekly point is ready. Just ask for something.'}</div>` : ''}
+  ${kindCard(p.kind)}
   ${p.missed.length ? `<h2 class="t-sec">Missed pickups</h2><p class="sub">One mistake is forgiven. From the second one, other people see it for 90 days.</p><div class="settings">${p.missed.map(m => `<div class="setrow"><span class="grow"><b class="title">${esc(m.title)}</b><small>${ago(m.at)}</small></span><button type="button" class="btn sm line" data-wrong="${+m.id}">This is not right</button></div>`).join('')}</div>` : ''}
   <div class="settings pad invite"><h2 class="t-sec">Invite a friend</h2><p class="sub">You get 1 point when they post their first item.</p><button type="button" class="btn" id="inv">${icon('share')}Share my link</button></div>
   <h2 class="t-sec">How points work</h2>${pointRules()}

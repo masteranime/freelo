@@ -213,13 +213,14 @@ const inCity = q => (city ? inLand(q).eq('city', city) : inLand(q));
 const asksHtml = cards =>
   `<div class="askhead"><div><h2>People are asking for</h2><p>Do you have one of these at home?</p></div><a href="#/needs">See all</a></div><div class="askrow">${cards}</div>`;
 async function homeNeeds() {
-  const cols = 'id,title,category,city,area,created_at,need_by',
+  const cols = 'id,title,category,city,area,created_at,need_by,big',
     base = () =>
       db
         .from('needs')
         .select(cols)
         .eq('status', 'open')
         .gt('expires_at', new Date().toISOString())
+        .order('big') // everyday needs first
         .order('created_at', { ascending: false })
         .limit(10);
   const near = city ? nearTo(city) : [];
@@ -288,7 +289,7 @@ async function load(more = false) {
   const base = () =>
     db
       .from('items')
-      .select('id,title,description,category,area,city,photos,condition,created_at,status')
+      .select('id,title,description,category,area,city,photos,condition,created_at,status,big,checked')
       .in('status', ['available', 'reserved'])
       .eq('hidden', false)
       .gt('expires_at', new Date().toISOString())
@@ -350,6 +351,6 @@ async function load(more = false) {
 }
 function cardHtml(i, showCity) {
   const src = photoUrl(i.photos?.[0]);
-  return `<a class="card${i.status === 'reserved' ? ' held' : ''}" href="#/item/${+i.id}"><div class="ph">${src ? `<img loading="lazy" alt="" src="${esc(src)}">` : `<span class="noimg">${icon(i.category)}</span>`}${i.status && i.status !== 'available' ? `<span class="state">${i.status === 'reserved' ? 'Reserved' : 'Given'}</span>` : ''}</div>
+  return `<a class="card${i.status === 'reserved' ? ' held' : ''}" href="#/item/${+i.id}"><div class="ph">${src ? `<img loading="lazy" alt="" src="${esc(src)}">` : `<span class="noimg">${icon(i.category)}</span>`}${i.status && i.status !== 'available' ? `<span class="state">${i.status === 'reserved' ? 'Reserved' : 'Given'}</span>` : ''}${cardTag(i)}</div>
   <div class="body"><h3>${esc(i.title)}</h3><div class="meta">${icon('pin')}<span>${esc(i.area)}${showCity ? ', ' + esc(i.city) : ''}</span></div><div class="meta">${icon('clock')}<span>${ago(i.created_at)}</span></div></div></a>`;
 }

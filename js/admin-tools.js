@@ -562,6 +562,8 @@ function morePost(kind, p, after) {
    <button type="button" id="mp1">${icon('edit')}Correct this post</button>
    ${open ? `<button type="button" id="mp2">${icon('calendar')}Show for 30 more days</button>` : ''}
    ${kind === 'item' && p.status === 'reserved' ? `<button type="button" class="danger" id="mp3">${icon('x')}Cancel the handover</button>` : ''}
+   <button type="button" id="mp5">${icon('tag')}${p.big ? 'Remove the' : 'Add the'} ${kind === 'item' ? 'high value' : 'big wish'} tag</button>
+   ${p.checked ? `<button type="button" id="mp6">${icon('x')}Remove "Photo checked"</button>` : ''}
    <button type="button" id="mp4">${icon('user')}See the person who posted it</button></div>`);
   $('#mp1').onclick = () => editPost(kind, p, after);
   $('#mp2')?.addEventListener('click', () => {
@@ -570,6 +572,12 @@ function morePost(kind, p, after) {
   });
   $('#mp3')?.addEventListener('click', () => cancelHandover(+p.id, after));
   $('#mp4').onclick = () => showPerson(p.uid);
+  const tag = act => () => {
+    dlg.close();
+    adminTag(kind, p.id, act, after);
+  };
+  $('#mp5').onclick = tag(p.big ? 'small' : 'big');
+  $('#mp6')?.addEventListener('click', tag('uncheck'));
 }
 async function editPost(kind, p, after) {
   await loadCities(p.country || 'PK');

@@ -133,6 +133,60 @@ function wireAdminBar(again) {
         )),
   );
 }
+// a team message from where you are; a report stays open, so you can write to both people
+const MSGS = {
+  giver: [
+    'Is this item still available? Please reply in the chat within 24 hours.',
+    'Please add a photo of the item next to a paper with today\u2019s date.',
+  ],
+  taker: [
+    'Please do not travel or pay anything until the giver replies in the chat.',
+    'Did you get the item? Please tap "I got it" in the chat.',
+  ],
+  any: ['Thank you for your report. We are checking it.', 'Please follow the Freelo rules. Keep the chat polite.'],
+};
+const msgBtn = (role, uid, name, about, mark = '') =>
+  uid
+    ? `<button type="button" class="btn sm soft" data-msg="${esc(uid)}" data-role="${esc(role)}" data-name="${esc(name)}" data-about="${esc(about || '')}">${icon('chat')}<span>Message ${esc(role)}: ${esc(name)}${mark}</span></button>`
+    : '';
+function msgSheet(d, after) {
+  const about = d.about ? `About "${d.about.slice(0, 50)}": ` : '';
+  sheet(`<h2>Message ${esc(d.role)}</h2><p class="sub">${esc(d.name)} sees it as a message from the Freelo team.</p>
+  <div class="menu msgs">${[...(MSGS[d.role] || []), ...MSGS.any].map(t => `<button type="button" data-t>${esc(t)}</button>`).join('')}</div>
+  <form id="mf"><textarea id="mt" rows="4" maxlength="200" required aria-label="Your message" placeholder="Write your message, or tap one above"></textarea>
+  <div class="actions"><button class="btn">Send</button><button type="button" class="btn line" data-act="close">Cancel</button></div></form>`);
+  $$('[data-t]', dlg).forEach(
+    b =>
+      (b.onclick = () => {
+        $('#mt').value = (about + b.textContent).slice(0, 200);
+        $('#mt').focus();
+      }),
+  );
+  $('#mf').onsubmit = async e => {
+    e.preventDefault();
+    const why = $('#mt').value.trim(),
+      b = $('.btn', e.target);
+    if (!why) return;
+    b.disabled = true;
+    try {
+      await run(db.rpc('admin_act', { act: 'user_warn', target: d.msg, reason: why, report: null }));
+      dlg.close();
+      toast('Message sent');
+      after?.();
+    } catch {
+      b.disabled = false;
+    }
+  };
+}
+const wireMsgs = (el, after) =>
+  $$('[data-msg]', el).forEach(b => (b.onclick = () => msgSheet({ ...b.dataset }, after)));
+async function adminTag(kind, id, act, after) {
+  try {
+    await run(db.rpc('admin_tag', { kind, pid: +id, act }));
+    toast('Saved');
+    after();
+  } catch {}
+}
 const wireActs = (el, again) =>
   $$('[data-do]', el).forEach(
     b => (b.onclick = () => adminAct(b.dataset.do, b.dataset.x, again, b.dataset.r ? +b.dataset.r : null)),
@@ -218,7 +272,7 @@ async function adHome(el) {
     `<button type="button" class="stat${warn && n ? ' warn' : ''}" data-j="${to}"><b>${+n}</b><span>${label}</span></button>`;
   const top = Math.max(1, ...o.days.map(d => Math.max(+d.users, +d.posts)));
   el.innerHTML = `<div class="stats">
-   ${jump('Open reports', o.reports, 'reports', true)}${jump('Posts to check', o.check, 'posts:item:check', true)}
+   ${jump('Open reports', o.reports, 'reports', true)}${jump('Posts to check', o.check, 'posts:item:check', true)}${jump('High value to check', o.bigcheck || 0, 'posts:item:big', true)}
    ${jump('People', o.users, 'people:all')}${jump('Items available', o.available, 'posts:item:live')}
    ${jump('Open needs', o.needs, 'posts:need:live')}${jump('Items given', o.given, 'hand:given')}
    ${jump('Reserved now', o.reserved, 'hand:way')}${jump('Blocked people', o.blocked, 'people:blocked')}
@@ -285,9 +339,11 @@ async function adReports(el) {
     <div class="small">About ${r.name ? `<b>${esc(r.name)}</b> (${esc(r.email)}), reported ${plural(+r.total, 'time', 'times')} in total${r.blocked ? ', blocked' : ''}` : r.who ? esc(r.who) + ', account deleted' : 'a deleted account'}</div>${r.copy_body ? `<div class="small"><b>Text of the deleted post:</b> ${esc(r.copy_body)}</div>` : ''}
     <div class="small">Sent by ${esc(r.by_name || 'a deleted account')}${r.by_email ? ` (${esc(r.by_email)})` : ''}, ${ago(r.created_at)}. ${r.by_total ? plural(+r.by_total, 'report', 'reports') + ' from them so far.' : ''}</div>
     ${r.outcome ? `<div class="small"><b>Result:</b> ${esc(r.outcome)}</div>` : ''}</div></div>
+   <div class="acts msgrow">${(r.people || []).map(p => msgBtn(p.role, p.uid, p.name, r.subject?.replace(/^Chat: /, ''), p.sent ? ' (reported this)' : '')).join('')}</div>
+   ${r.notes?.length ? `<details class="sentmsgs"><summary>${plural(r.notes.length, 'message', 'messages')} to them since this report</summary>${r.notes.map(n => `<div class="pnote"><b>To ${esc(n.name)}</b><br>${esc(n.body)}<div class="small">${ago(n.at)}, ${n.seen ? 'seen' : 'not seen yet'}</div></div>`).join('')}</details>` : ''}
    <div class="acts">${r.request_id ? `<button type="button" class="btn sm soft" data-chat="${+r.id}">Read chat</button>` : ''}
     ${!r.resolved && kind && !r.request_id ? `${r.hidden ? `<button type="button" class="btn sm line" data-do="${kind}_show" data-x="${+(r.need_id || r.item_id)}" data-r="${+r.id}">Post is fine, show again</button>` : `<button type="button" class="btn sm line" data-do="${kind}_hide" data-x="${+(r.need_id || r.item_id)}" data-r="${+r.id}">Hide post</button>`}<button type="button" class="btn sm danger" data-do="${kind}_delete" data-x="${+(r.need_id || r.item_id)}" data-r="${+r.id}">Delete post</button>` : ''}
-    ${!r.resolved && r.uid ? `<button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(r.uid)}" data-r="${+r.id}">Warn</button>${r.blocked || r.is_admin ? '' : `<button type="button" class="btn sm danger" data-do="user_block" data-x="${esc(r.uid)}" data-r="${+r.id}">Block person</button>`}` : ''}
+    ${!r.resolved && r.uid ? `<button type="button" class="btn sm line" data-do="user_warn" data-x="${esc(r.uid)}" data-r="${+r.id}">Warn and close</button>${r.blocked || r.is_admin ? '' : `<button type="button" class="btn sm danger" data-do="user_block" data-x="${esc(r.uid)}" data-r="${+r.id}">Block person</button>`}` : ''}
     ${r.resolved ? '' : `<button type="button" class="linkbtn" data-do="report_done" data-x="${+r.id}">No action needed</button>`}</div></div>`;
       })
       .join('') ||
@@ -311,6 +367,7 @@ async function adReports(el) {
         );
       }),
   );
+  wireMsgs(el, reAdmin);
   wireActs(el, reAdmin);
 }
 // one country or the whole world, for Posts and People
@@ -341,6 +398,7 @@ async function adPosts(el, more = false) {
       ['all', 'All'],
       ['live', 'Showing'],
       ['check', 'To check'],
+      ['big', 'High value'],
       ['reported', 'Reported'],
       ['hidden', 'Hidden'],
       ['busy', 'Reserved'],
@@ -352,9 +410,10 @@ async function adPosts(el, more = false) {
       const src = photoUrl(i.photo);
       return `<div class="row giverow"><div class="rhead">${src ? `<img class="thumb" alt="" src="${esc(src)}">` : `<span class="thumb">${icon(i.category)}</span>`}<div class="grow"><a class="title" href="#/${k}/${+i.id}">${esc(i.title)}</a>
    ${i.body ? `<p class="snip">${esc(i.body)}</p>` : ''}
-   <div class="pills"><span class="pill ${i.hidden ? 'no' : ['given', 'met', 'closed'].includes(i.status) ? 'done' : ''}">${i.hidden ? 'hidden' : i.expired && ['available', 'open'].includes(i.status) ? 'expired' : esc(i.status)}</span>${i.flag ? '<span class="pill wait">Mentions money or a phone number</span>' : ''}${+i.reports ? `<span class="pill no">${plural(+i.reports, 'report', 'reports')}</span>` : ''}${i.blocked ? '<span class="pill no">person blocked</span>' : ''}</div>
+   <div class="pills"><span class="pill ${i.hidden ? 'no' : ['given', 'met', 'closed'].includes(i.status) ? 'done' : ''}">${i.hidden ? 'hidden' : i.expired && ['available', 'open'].includes(i.status) ? 'expired' : esc(i.status)}</span>${i.big ? `<span class="pill ${i.checked ? '' : 'wait'}">${i.checked ? 'Photo checked' : k === 'item' ? 'High value' : 'Big wish'}</span>` : ''}${i.flag ? '<span class="pill wait">Mentions money or a phone number</span>' : ''}${+i.reports ? `<span class="pill no">${plural(+i.reports, 'report', 'reports')}</span>` : ''}${i.blocked ? '<span class="pill no">person blocked</span>' : ''}</div>
    <div class="small">${esc(i.area)}, ${esc(i.city)}, ${esc(landName(i.country || 'PK'))}, ${ago(i.created_at)}</div><div class="small">By ${esc(i.name)} (${esc(i.email)})</div>${i.chosen ? `<div class="small"><b>${k === 'item' ? 'Owner chose' : 'Getting it from'}:</b> ${esc(i.chosen)}</div>` : ''}</div></div>
-   <div class="acts">${whoBtn(k, i.id, i.asks, i.title)}${i.hidden ? `<button type="button" class="btn sm soft" data-do="${k}_show" data-x="${+i.id}">Show again</button>` : `<button type="button" class="btn sm line" data-do="${k}_hide" data-x="${+i.id}">Hide</button>`}<button type="button" class="btn sm danger" data-do="${k}_delete" data-x="${+i.id}">Delete</button><button type="button" class="btn sm line" data-more="${+i.id}">More</button></div></div>`;
+   <div class="acts msgrow">${msgBtn(k === 'item' ? 'giver' : 'person who needs it', i.uid, i.name, i.title)}${msgBtn(k === 'item' ? 'taker' : 'giver', i.chosen_uid, i.chosen, i.title)}</div>
+   <div class="acts">${k === 'item' && i.big && !i.checked && i.status !== 'given' ? `<button type="button" class="btn sm" data-ok="${+i.id}">Photo is checked</button>` : ''}${whoBtn(k, i.id, i.asks, i.title)}${i.hidden ? `<button type="button" class="btn sm soft" data-do="${k}_show" data-x="${+i.id}">Show again</button>` : `<button type="button" class="btn sm line" data-do="${k}_hide" data-x="${+i.id}">Hide</button>`}<button type="button" class="btn sm danger" data-do="${k}_delete" data-x="${+i.id}">Delete</button><button type="button" class="btn sm line" data-more="${+i.id}">More</button></div></div>`;
     })
     .join('');
   if (more) $('#pl').insertAdjacentHTML('beforeend', rows);
@@ -410,6 +469,20 @@ async function adPosts(el, more = false) {
         )),
   );
   wireHist(el);
+  wireMsgs(el);
+  $$('[data-ok]', el).forEach(
+    b =>
+      (b.onclick = async () => {
+        if (
+          await confirmBox(
+            'Is the photo okay?',
+            'You saw the item next to a paper with a new date. People will see "Photo checked" on this post.',
+            'Yes, it is okay',
+          )
+        )
+          adminTag('item', b.dataset.ok, 'check', again);
+      }),
+  );
   wireActs(el, again);
 }
 // who asked for an item, who offered for a need, and who was chosen
